@@ -1,0 +1,19 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title System Context: Telegram Echo Bot
+
+Person(user, "Telegram user", "Chats with the bot in the Telegram app.")
+
+System(bot, "Echo Bot", "Receives Telegram updates over a webhook and replies to text messages with 'Haha, I repeat after you: ...' after a short delay.")
+
+System_Ext(telegram, "Telegram Platform", "Telegram messenger and Bot API (api.telegram.org). Delivers updates to bots and sends their messages to users.")
+System_Ext(cloudflare, "Cloudflare Tunnel", "Quick tunnel (*.trycloudflare.com) that gives the locally running bot a public HTTPS address.")
+
+Rel(user, telegram, "Sends text messages, reads replies", "Telegram app")
+Rel(telegram, cloudflare, "Delivers updates", "HTTPS POST /telegram/webhook + secret header")
+Rel(cloudflare, bot, "Forwards updates", "HTTP")
+Rel(bot, telegram, "Registers webhook, sends replies", "HTTPS, Bot API JSON")
+
+SHOW_LEGEND()
+@enduml

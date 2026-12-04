@@ -1,0 +1,23 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Container: Telegram Echo Bot
+
+Person(user, "Telegram user", "Chats with the bot in the Telegram app.")
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(cloudflare, "Cloudflare Tunnel", "Public HTTPS endpoint *.trycloudflare.com")
+
+System_Boundary(bot, "Echo Bot") {
+    Container(backend, "Bot backend", "Node.js, Hono, @hono/node-server", "HTTP server on PORT (default 3000). Exposes POST /telegram/webhook, checks the secret header, echoes text messages back. Registers its webhook with Telegram on startup.")
+    ContainerDb(secrets, "Secrets module", "ES module file ../token.mjs (outside the project folder)", "TELEGRAM_TOKEN and TELEGRAM_WEBHOOK_SECRET.")
+}
+
+Rel(user, telegram, "Sends messages, reads replies", "Telegram app")
+Rel(telegram, cloudflare, "Delivers updates", "HTTPS POST /telegram/webhook, X-Telegram-Bot-Api-Secret-Token")
+Rel(cloudflare, backend, "Forwards updates", "HTTP, localhost:3000")
+Rel(backend, telegram, "setWebhook (startup), sendMessage (replies)", "HTTPS, JSON")
+Rel(backend, secrets, "Imports token and webhook secret", "ES module import")
+
+SHOW_LEGEND()
+@enduml

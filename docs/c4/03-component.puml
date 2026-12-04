@@ -1,0 +1,38 @@
+@startuml 03-component
+!include <C4/C4_Component>
+
+title Component: Bot backend
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(cloudflare, "Cloudflare Tunnel", "*.trycloudflare.com")
+ContainerDb(secrets, "Secrets module", "../token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Component(entry, "Entry point", "index.mjs, @hono/node-server serve()", "Starts the HTTP server on PORT and calls setWebhook with the public tunnel URL on startup.")
+
+    Boundary(presentation, "presentation/") {
+        Component(app, "app", "presentation/telegramWebhook.mjs, Hono", "Root Hono app. Mounts the router under /telegram, returns 404 JSON for unknown paths.")
+        Component(router, "telegramWebhookRouter", "presentation/telegramWebhookRouter.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token (timingSafeEqual), 401 if invalid, otherwise passes the raw update on and returns 200.")
+    }
+
+    Boundary(application, "application/") {
+        Component(usecase, "echoMessagesUseCase", "application/echoMessagesUseCase.mjs", "execute(update): logs the update, ignores anything that is not a text message, schedules the echo reply after replyDelayMs.")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(client, "telegramApiClient", "adapters/telegramApiClient.mjs, fetch", "setWebhook(url), sendMessage(chatId, text), getUpdates(offset) (no longer used).")
+    }
+}
+
+Rel(cloudflare, entry, "POST /telegram/webhook", "HTTP")
+Rel(entry, app, "Passes requests to", "app.fetch")
+Rel(app, router, "Mounts at /telegram", "app.route()")
+Rel(router, usecase, "execute(update)", "function call")
+Rel(usecase, client, "sendMessage(chatId, text)", "after setTimeout")
+Rel(entry, client, "setWebhook(url) on startup", "function call")
+Rel(client, telegram, "setWebhook, sendMessage", "HTTPS, JSON")
+Rel_L(router, secrets, "Reads TELEGRAM_WEBHOOK_SECRET", "import")
+Rel(client, secrets, "Reads TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET", "import")
+
+SHOW_LEGEND()
+@enduml
