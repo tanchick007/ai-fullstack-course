@@ -10,17 +10,22 @@ This project deliberately uses a **simplified three-layer architecture**, not Cl
 index.mjs              → entry point: imports the presentation object and starts it
 presentation/          → how the app is driven (timers, triggers, entry points)
 application/           → the bot's logic (use cases)
-adapters/              → communication with the outside world (Telegram HTTP API)
+adapters/              → communication with the outside world (Telegram, WeatherAPI, Frankfurter)
 ```
 
 Current objects:
 
 | Layer | File | Object | Responsibility |
 |---|---|---|---|
-| Presentation | `presentation/pollingRunner.mjs` | `pollingRunner` | Calls the use case every 5 s |
-| Presentation | `presentation/telegramWebhook.mjs` | `telegramWebhook` | Hono sub-app for `POST /telegram/webhook` (checks the secret header) + `register()` via `setWebhook` |
-| Application | `application/echoMessagesUseCase.mjs` | `echoMessagesUseCase` | Reads updates, logs, tracks `offset`, echoes text messages |
-| Adapters | `adapters/telegramApiClient.mjs` | `telegramApiClient` | `getUpdates(offset)`, `sendMessage(chatId, text)`, `setWebhook(url, secretToken)` via `fetch` |
+| Presentation | `presentation/telegramWebhook.mjs` | `app` | Hono app: mounts the Telegram router under `/telegram` |
+| Presentation | `presentation/telegramWebhookRouter.mjs` | `telegramWebhookRouter` | `POST /telegram/webhook`: checks the secret header, parses the command and dispatches to a use case |
+| Application | `application/startCommandUseCase.mjs` | `startCommandUseCase` | `/start`: greeting and list of commands |
+| Application | `application/weatherCommandUseCase.mjs` | `weatherCommandUseCase` | `/weather <city>`: builds the reply text from WeatherAPI data |
+| Application | `application/convertCommandUseCase.mjs` | `convertCommandUseCase` | `/convert <amount> <currency>`: validates input, builds the reply text with the amount in USD |
+| Application | `application/echoMessagesUseCase.mjs` | `echoMessagesUseCase` | Any other text: echoes it back after a delay |
+| Adapters | `adapters/telegramApiClient.mjs` | `telegramApiClient` | `sendMessage(chatId, text)`, `setWebhook(url)`, `getUpdates(offset)` via `fetch` |
+| Adapters | `adapters/weatherApiClient.mjs` | `weatherApiClient` | `getCurrentWeather(city)`: raw WeatherAPI `current.json` data, `null` if the city is unknown |
+| Adapters | `adapters/frankfurterApiClient.mjs` | `frankfurterApiClient` | `convert(amount, from, to)`: raw Frankfurter `latest` data, `null` if a currency is unknown (no API key) |
 
 ## Rules
 
@@ -35,6 +40,8 @@ Current objects:
 ## Where new code goes
 
 - New way of triggering the bot (webhook server, CLI command, cron) → `presentation/`
-- New bot behavior (commands, different replies, filtering) → `application/` as a new `...UseCase` object or a method of an existing one
+- New command → a new `...CommandUseCase` object in `application/` + one dispatch line in `presentation/telegramWebhookRouter.mjs` (+ an adapter in `adapters/` if it needs an external service)
+- Adapters return raw data from the external service and never build text for the user; reply texts live in `application/`
+- Other new bot behavior (different replies, filtering) → `application/`, as a new `...UseCase` object or a method of an existing one
 - New external service or new Telegram API method (database, file storage, another API) → `adapters/`
-- Secrets: the Telegram token is imported from `../../token.mjs` (outside this folder) only inside `adapters/`. Never hard-code or log it.
+- Secrets: `TELEGRAM_TOKEN` and `WEATHER_API_KEY` are imported from `../token.mjs` (the git-ignored `token.mjs` in the project root) only inside `adapters/`; `TELEGRAM_WEBHOOK_SECRET` is also used by the webhook router. Never hard-code or log them (the WeatherAPI request URL contains the key).

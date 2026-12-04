@@ -1,7 +1,4 @@
-import { TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET } from '../../token.mjs';
-
-// ADAPTER LAYER
-// Talks to the outside world: the Telegram Bot API over HTTP.
+import { TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET } from '../token.mjs';
 
 export const telegramApiClient = {
     url: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,

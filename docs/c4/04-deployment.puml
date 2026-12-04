@@ -11,6 +11,14 @@ Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
     Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage.")
 }
 
+Deployment_Node(wapi, "WeatherAPI.com cloud", "Third-party SaaS") {
+    Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Returns the current weather for a location; authenticated with an API key.")
+}
+
+Deployment_Node(fcloud, "Frankfurter", "Public open-source service") {
+    Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v1", "Exchange rates from the European Central Bank; no API key.")
+}
+
 Deployment_Node(cfedge, "Cloudflare edge", "Cloudflare global network") {
     Container(cfpublic, "Quick tunnel endpoint", "https://RANDOM-NAME.trycloudflare.com", "Public HTTPS address; the URL changes on every cloudflared restart.")
 }
@@ -22,8 +30,8 @@ Deployment_Node(mac, "Developer machine", "macOS") {
     Deployment_Node(node, "Node.js process", "npm start (node index.mjs)") {
         Container(backend, "Bot backend", "Hono, @hono/node-server", "Listens on PORT (default 3000).")
     }
-    Deployment_Node(fs, "File system", "01-bot/") {
-        ContainerDb(secrets, "Secrets module", "token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET")
+    Deployment_Node(fs, "File system", "ai-fullstack-course/ (project root)") {
+        ContainerDb(secrets, "Secrets module", "token.mjs (git-ignored)", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY")
     }
 }
 
@@ -32,6 +40,8 @@ Rel(tgapi, cfpublic, "Delivers updates", "HTTPS POST /telegram/webhook")
 Rel(tunnel, cfpublic, "Opens outbound tunnel", "QUIC / HTTP2")
 Rel(tunnel, backend, "Forwards requests", "HTTP, localhost:3000")
 Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
+Rel(backend, weatherapi, "GET current.json (for /weather)", "HTTPS")
+Rel(backend, frankfurterapi, "GET latest (for /convert)", "HTTPS")
 Rel(backend, secrets, "Imports at startup", "ES module")
 
 SHOW_LEGEND()
