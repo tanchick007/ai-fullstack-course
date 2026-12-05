@@ -9,10 +9,10 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(cloudflare, "Cloudflare Tunnel", "Public HTTPS endpoint *.trycloudflare.com")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com/v1/current.json")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1/latest")
+System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev/joke/<category>")
 
 System_Boundary(bot, "Echo Bot") {
-    Container(backend, "Bot backend", "Node.js, Hono, @hono/node-server", "HTTP server on PORT (default 3000). Exposes POST /telegram/webhook, checks the secret header, handles /start, /weather <city> and /convert <amount> <currency>, echoes other text messages back. Registers its webhook with Telegram on startup.")
-    ContainerDb(secrets, "Secrets module", "ES module file token.mjs (project root, git-ignored)", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET and WEATHER_API_KEY.")
+    Container(backend, "Bot backend", "Node.js, Hono, @hono/node-server", "HTTP server on PORT (default 3000). Exposes POST /telegram/webhook, checks the secret header, handles /start, /weather <city>, /convert <amount> <currency> and /joke <category>, echoes other text messages back. Registers its webhook with Telegram on startup.")
 }
 
 Rel(user, telegram, "Sends messages and commands, reads replies", "Telegram app")
@@ -21,7 +21,7 @@ Rel(cloudflare, backend, "Forwards updates", "HTTP, localhost:3000")
 Rel(backend, telegram, "setWebhook (startup), sendMessage (replies)", "HTTPS, JSON")
 Rel(backend, weather, "GET current.json?q=<city> (for /weather)", "HTTPS, JSON")
 Rel(backend, frankfurter, "GET latest?amount=&from=&to=USD (for /convert)", "HTTPS, JSON")
-Rel(backend, secrets, "Imports token, webhook secret and weather API key", "ES module import")
+Rel(backend, jokeapi, "GET joke/<category>?blacklistFlags=... (for /joke)", "HTTPS, JSON")
 
 SHOW_LEGEND()
 @enduml

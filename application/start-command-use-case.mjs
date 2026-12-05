@@ -1,4 +1,4 @@
-import { telegramApiClient } from '../adapters/telegramApiClient.mjs';
+import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 
 export const startCommandUseCase = {
     text: [
@@ -10,6 +10,7 @@ export const startCommandUseCase = {
         '/start — show this greeting and the list of commands',
         '/weather <city> — current weather in a city, e.g. /weather London',
         '/convert <amount> <currency> — convert an amount to US dollars, e.g. /convert 100 EUR',
+        '/joke <category> — a random joke: Any, Misc, Programming, Dark, Pun, Spooky, Christmas',
     ].join('\n'),
 
     async execute(update) {

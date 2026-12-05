@@ -7,50 +7,53 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(cloudflare, "Cloudflare Tunnel", "*.trycloudflare.com")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
-ContainerDb(secrets, "Secrets module", "token.mjs", "TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEATHER_API_KEY")
+System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev")
 
 Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Component(entry, "Entry point", "index.mjs, @hono/node-server serve()", "Starts the HTTP server on PORT and calls setWebhook with the public tunnel URL on startup.")
 
     Boundary(presentation, "presentation/") {
-        Component(app, "app", "presentation/telegramWebhook.mjs, Hono", "Root Hono app. Mounts the router under /telegram, returns 404 JSON for unknown paths.")
-        Component(router, "telegramWebhookRouter", "presentation/telegramWebhookRouter.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token (timingSafeEqual), 401 if invalid. Logs the update, ignores non-text messages, parses the command (/cmd@Bot args) and dispatches to a use case without awaiting it, then returns 200.")
+        Component(app, "telegramWebhook", "presentation/telegram-webhook.mjs, Hono", "app: root Hono app. Mounts the router under /telegram, returns 404 JSON for unknown paths.")
+        Component(router, "telegramWebhookRouter", "presentation/telegram-webhook-router.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token (timingSafeEqual), 401 if invalid. Logs the update, ignores non-text messages, parses the command (/cmd@Bot args) and dispatches to a use case without awaiting it, then returns 200.")
     }
 
     Boundary(application, "application/") {
-        Component(start, "startCommandUseCase", "application/startCommandUseCase.mjs", "/start: sends the greeting and the list of commands.")
-        Component(weatherUc, "weatherCommandUseCase", "application/weatherCommandUseCase.mjs", "/weather <city>: gets the weather data and builds the reply text (weather, 'name a city', 'city not found' or 'service unavailable').")
-        Component(convertUc, "convertCommandUseCase", "application/convertCommandUseCase.mjs", "/convert <amount> <currency>: validates the amount and the 3-letter code, gets the conversion (USD to USD needs no call) and builds the reply text.")
-        Component(echo, "echoMessagesUseCase", "application/echoMessagesUseCase.mjs", "Any other text: schedules the echo reply after replyDelayMs.")
+        Component(start, "startCommandUseCase", "application/start-command-use-case.mjs", "/start: sends the greeting and the list of commands.")
+        Component(weatherUc, "weatherCommandUseCase", "application/weather-command-use-case.mjs", "/weather <city>: gets the weather data and builds the reply text (weather, 'name a city', 'city not found' or 'service unavailable').")
+        Component(convertUc, "convertCommandUseCase", "application/convert-command-use-case.mjs", "/convert <amount> <currency>: validates the amount and the 3-letter code, gets the conversion (USD to USD needs no call) and builds the reply text.")
+        Component(jokeUc, "jokeCommandUseCase", "application/joke-command-use-case.mjs", "/joke <category>: checks the category (none = Any), asks for a joke without offensive flags and builds the reply text.")
+        Component(echo, "echoMessagesUseCase", "application/echo-messages-use-case.mjs", "Any other text: schedules the echo reply after replyDelayMs.")
     }
 
     Boundary(adapters, "adapters/") {
-        Component(client, "telegramApiClient", "adapters/telegramApiClient.mjs, fetch", "setWebhook(url), sendMessage(chatId, text), getUpdates(offset) (no longer used).")
-        Component(weatherClient, "weatherApiClient", "adapters/weatherApiClient.mjs, fetch", "getCurrentWeather(city): raw current.json data, null if the location is unknown, throws on other errors. Builds no user-facing text.")
-        Component(frankfurterClient, "frankfurterApiClient", "adapters/frankfurterApiClient.mjs, fetch", "convert(amount, from, to): raw latest data, null if a currency is unknown, throws on other errors. No API key. Builds no user-facing text.")
+        Component(client, "telegramApiClient", "adapters/telegram-api-client.mjs, fetch", "setWebhook(url), sendMessage(chatId, text), getUpdates(offset) (no longer used).")
+        Component(weatherClient, "weatherApiClient", "adapters/weather-api-client.mjs, fetch", "getCurrentWeather(city): raw current.json data, null if the location is unknown, throws on other errors. Builds no user-facing text.")
+        Component(frankfurterClient, "frankfurterApiClient", "adapters/frankfurter-api-client.mjs, fetch", "convert(amount, from, to): raw latest data, null if a currency is unknown, throws on other errors. No API key. Builds no user-facing text.")
+        Component(jokeClient, "jokeApiClient", "adapters/joke-api-client.mjs, fetch", "getJoke(category, blacklistFlags): raw joke object, null if no joke matches, throws on other errors. No API key. Builds no user-facing text.")
     }
 }
 
 Rel(cloudflare, entry, "POST /telegram/webhook", "HTTP")
-Rel(entry, app, "Passes requests to", "app.fetch")
-Rel(app, router, "Mounts at /telegram", "app.route()")
+Rel(entry, app, "Passes requests to", "telegramWebhook.app.fetch")
+Rel(app, router, "Mounts routes at /telegram", "app.route()")
 Rel(router, start, "execute(update)", "/start")
 Rel(router, weatherUc, "execute(update, city)", "/weather")
 Rel(router, convertUc, "execute(update, args)", "/convert")
+Rel(router, jokeUc, "execute(update, args)", "/joke")
 Rel(router, echo, "execute(update)", "other text")
 Rel(start, client, "sendMessage(chatId, text)", "function call")
 Rel(weatherUc, weatherClient, "getCurrentWeather(city)", "function call")
 Rel(weatherUc, client, "sendMessage(chatId, text)", "function call")
 Rel(convertUc, frankfurterClient, "convert(amount, currency, 'USD')", "function call")
 Rel(convertUc, client, "sendMessage(chatId, text)", "function call")
+Rel(jokeUc, jokeClient, "getJoke(category, blacklistFlags)", "function call")
+Rel(jokeUc, client, "sendMessage(chatId, text)", "function call")
 Rel(echo, client, "sendMessage(chatId, text)", "after setTimeout")
 Rel(entry, client, "setWebhook(url) on startup", "function call")
 Rel(client, telegram, "setWebhook, sendMessage", "HTTPS, JSON")
 Rel(weatherClient, weather, "GET /v1/current.json?key=...&q=<city>", "HTTPS, JSON")
 Rel(frankfurterClient, frankfurter, "GET /v1/latest?amount=&from=&to=USD", "HTTPS, JSON")
-Rel_L(router, secrets, "Reads TELEGRAM_WEBHOOK_SECRET", "import")
-Rel(client, secrets, "Reads TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET", "import")
-Rel(weatherClient, secrets, "Reads WEATHER_API_KEY", "import")
+Rel(jokeClient, jokeapi, "GET /joke/<category>?blacklistFlags=...", "HTTPS, JSON")
 
 SHOW_LEGEND()
 @enduml

@@ -1,5 +1,5 @@
-import { telegramApiClient } from '../adapters/telegramApiClient.mjs';
-import { weatherApiClient } from '../adapters/weatherApiClient.mjs';
+import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
+import { weatherApiClient } from '../adapters/weather-api-client.mjs';
 
 export const weatherCommandUseCase = {
     async execute(update, city) {

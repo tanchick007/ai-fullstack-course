@@ -1,5 +1,5 @@
-import { telegramApiClient } from '../adapters/telegramApiClient.mjs';
-import { frankfurterApiClient } from '../adapters/frankfurterApiClient.mjs';
+import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
+import { frankfurterApiClient } from '../adapters/frankfurter-api-client.mjs';
 
 export const convertCommandUseCase = {
     targetCurrency: 'USD',

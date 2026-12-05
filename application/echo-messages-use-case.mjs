@@ -1,4 +1,4 @@
-import { telegramApiClient } from '../adapters/telegramApiClient.mjs';
+import { telegramApiClient } from '../adapters/telegram-api-client.mjs';
 
 export const echoMessagesUseCase = {
     replyDelayMs: 2000,
