@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { timingSafeEqual } from 'node:crypto';
-import { TELEGRAM_WEBHOOK_SECRET } from '../token.mjs';
+import { TELEGRAM_WEBHOOK_SECRET } from '../../token.mjs';
 import { echoMessagesUseCase } from '../application/echo-messages-use-case.mjs';
 import { startCommandUseCase } from '../application/start-command-use-case.mjs';
 import { weatherCommandUseCase } from '../application/weather-command-use-case.mjs';

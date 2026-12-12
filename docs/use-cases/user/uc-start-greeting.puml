@@ -1,0 +1,31 @@
+@startuml UC_StartGreeting
+title Сценарий — Знакомство с ботом (/start)
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+== Первое обращение ==
+
+user -> system : Отправляет команду /start
+activate system
+
+alt В профиле Telegram указано имя
+    system --> user : "👋 Привет, Аня! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск"
+else Имени в профиле нет
+    system --> user : "👋 Привет! Я умею конвертировать валюты и показывать погоду.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск"
+end
+
+deactivate system
+
+note right of system
+    Бот обращается к пользователю по имени
+    из профиля Telegram и сразу показывает
+    пример каждой команды
+end note
+
+note over user, system
+    Команда работает в любом регистре (/START)
+    и в группе с именем бота (/start@ИмяБота)
+end note
+
+@enduml

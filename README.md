@@ -62,7 +62,7 @@ Commands accept the bot-name suffix (`/joke@MyBot pun`). Commands, currency code
    npm run tunnel
    ```
 
-4. Put that address into `WEBHOOK_URL` in `index.mjs`. A quick-tunnel address changes every time `cloudflared` restarts, so repeat this step after each restart.
+4. Put that address into `WEBHOOK_URL` in `src/index.mjs`. A quick-tunnel address changes every time `cloudflared` restarts, so repeat this step after each restart.
 
 5. In another terminal, start the bot:
 
@@ -79,23 +79,27 @@ Commands accept the bot-name suffix (`/joke@MyBot pun`). Commands, currency code
 The project deliberately uses a simplified three-layer architecture. Dependencies go one way only: `index.mjs` → `presentation` → `application` → `adapters`.
 
 ```
-index.mjs                         entry point: HTTP server and webhook registration
-presentation/
-  telegram-webhook.mjs            root Hono app, mounts the router at /telegram
-  telegram-webhook-router.mjs     POST /telegram/webhook: secret check, command parsing, use case dispatch
-application/
-  start-command-use-case.mjs      /start
-  weather-command-use-case.mjs    /weather: input checks and reply text
-  convert-command-use-case.mjs    /convert: input checks and reply text
-  joke-command-use-case.mjs       /joke: category check, content filter, reply text
-  echo-messages-use-case.mjs      everything else: delayed echo
-adapters/
-  telegram-api-client.mjs         Telegram Bot API: sendMessage, setWebhook
-  weather-api-client.mjs          WeatherAPI: raw weather data
-  frankfurter-api-client.mjs      Frankfurter: raw exchange-rate data
-  joke-api-client.mjs             JokeAPI: raw joke object
-docs/c4/                          C4 diagrams (PlantUML)
-token.mjs                         secrets (not in git)
+src/
+  index.mjs                         entry point: HTTP server and webhook registration
+  presentation/
+    telegram-webhook.mjs            root Hono app, mounts the router at /telegram
+    telegram-webhook-router.mjs     POST /telegram/webhook: secret check, command parsing, use case dispatch
+  application/
+    start-command-use-case.mjs      /start
+    weather-command-use-case.mjs    /weather: input checks and reply text
+    convert-command-use-case.mjs    /convert: input checks and reply text
+    joke-command-use-case.mjs       /joke: category check, content filter, reply text
+    echo-messages-use-case.mjs      everything else: delayed echo
+  adapters/
+    telegram-api-client.mjs         Telegram Bot API: sendMessage, setWebhook
+    weather-api-client.mjs          WeatherAPI: raw weather data
+    frankfurter-api-client.mjs      Frankfurter: raw exchange-rate data
+    joke-api-client.mjs             JokeAPI: raw joke object
+docs/
+  c4/                               C4 diagrams (PlantUML)
+  screenshots/                      screenshots for this README
+token.mjs                           secrets (not in git)
+AGENTS.md                           architecture rules for contributors and AI agents
 ```
 
 Rules the code follows:
@@ -106,12 +110,12 @@ Rules the code follows:
 
 ### Adding a new command
 
-1. If it needs an external service, add an adapter `adapters/<service>-api-client.mjs` that returns raw data.
-2. Add a use case `application/<name>-command-use-case.mjs` with `execute(update, args)`: check the input, call the adapter, build the reply text, call `telegramApiClient.sendMessage`.
-3. Add one line to `dispatch` in `presentation/telegram-webhook-router.mjs`.
-4. Add a line describing the command to the list in `application/start-command-use-case.mjs`.
+1. If it needs an external service, add an adapter `src/adapters/<service>-api-client.mjs` that returns raw data.
+2. Add a use case `src/application/<name>-command-use-case.mjs` with `execute(update, args)`: check the input, call the adapter, build the reply text, call `telegramApiClient.sendMessage`.
+3. Add one line to `dispatch` in `src/presentation/telegram-webhook-router.mjs`.
+4. Add a line describing the command to the list in `src/application/start-command-use-case.mjs`.
 
-See [CLAUDE.md](CLAUDE.md) for details.
+See [AGENTS.md](AGENTS.md) for details.
 
 ## Documentation
 
