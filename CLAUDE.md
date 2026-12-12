@@ -44,6 +44,7 @@ Current objects:
 - New way of triggering the bot (webhook server, CLI command, cron) → `presentation/`
 - New command → a new `...CommandUseCase` object (`...-command-use-case.mjs`) in `application/` + one dispatch line in `presentation/telegram-webhook-router.mjs` (+ an adapter in `adapters/` if it needs an external service)
 - Adapters return raw data from the external service and never build text for the user; reply texts live in `application/`
+- Every `fetch` in an adapter has a timeout: a `timeoutMs` property on the adapter (5000 for third-party APIs, 10000 for Telegram) and `signal: AbortSignal.timeout(this.timeoutMs)`. A timeout throws `TimeoutError`, which the use cases handle like any other service failure
 - Other new bot behavior (different replies, filtering) → `application/`, as a new `...UseCase` object or a method of an existing one
 - New external service or new Telegram API method (database, file storage, another API) → `adapters/`
 - Secrets: `TELEGRAM_TOKEN` and `WEATHER_API_KEY` are imported from `../token.mjs` (the git-ignored `token.mjs` in the project root) only inside `adapters/`; `TELEGRAM_WEBHOOK_SECRET` is also used by the webhook router. Never hard-code or log them (the WeatherAPI request URL contains the key).
