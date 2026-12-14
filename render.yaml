@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: telegram-bot
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      # npm start uses --env-file-if-exists, which needs Node.js 22.9+.
+      - key: NODE_VERSION
+        value: "24"
+      # Secrets: sync: false means Render asks for the value when the Blueprint is created
+      # and never stores it in the repository.
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      # The service's own address
+      - key: PUBLIC_URL
+        sync: false
