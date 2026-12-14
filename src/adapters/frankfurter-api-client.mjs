@@ -1,15 +1,17 @@
 export const frankfurterApiClient = {
-    url: 'https://api.frankfurter.dev/v1',
+    url: 'https://api.frankfurter.dev/v2',
     timeoutMs: 5000,
 
-    async convert(amount, from, to) {
-        const params = new URLSearchParams({ amount: String(amount), from, to });
-        const response = await fetch(`${this.url}/latest?${params}`, { signal: AbortSignal.timeout(this.timeoutMs) });
-        const data = await response.json();
+    // Raw { date, base, quote, rate }; null if Frankfurter does not know a currency (HTTP 422).
+    async getRate(from, to) {
+        const path = `${encodeURIComponent(from)}/${encodeURIComponent(to)}`;
+        const response = await fetch(`${this.url}/rate/${path}`, { signal: AbortSignal.timeout(this.timeoutMs) });
+        // A proxy in front of the API may answer with HTML (e.g. a 502 page): keep the status for the error.
+        const data = await response.json().catch(() => null);
 
-        if (response.ok) return data;
-        if (response.status === 404) return null;
+        if (response.ok && data) return data;
+        if (response.status === 422) return null;
 
-        throw new Error(`Frankfurter error ${response.status}: ${data?.message}`);
+        throw new Error(`Frankfurter error ${response.status}: ${data?.message ?? 'non-JSON response'}`);
     },
 };

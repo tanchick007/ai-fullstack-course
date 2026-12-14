@@ -1,16 +1,8 @@
-import { TELEGRAM_TOKEN, TELEGRAM_WEBHOOK_SECRET } from '../../token.mjs';
+import { config } from '../config.mjs';
 
 export const telegramApiClient = {
-    url: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,
+    url: `https://api.telegram.org/bot${config.telegramToken}`,
     timeoutMs: 10000,
-
-    async getUpdates(offset) {
-        const response = await fetch(`${this.url}/getUpdates?offset=${offset}`, {
-            signal: AbortSignal.timeout(this.timeoutMs),
-        });
-        const data = await response.json();
-        return data.result;
-    },
 
     async sendMessage(chatId, text) {
         await fetch(`${this.url}/sendMessage`, {
@@ -26,7 +18,7 @@ export const telegramApiClient = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: AbortSignal.timeout(this.timeoutMs),
-            body: JSON.stringify({ url, secret_token: TELEGRAM_WEBHOOK_SECRET }),
+            body: JSON.stringify({ url, secret_token: config.telegramWebhookSecret }),
         });
         return response.json();
     },

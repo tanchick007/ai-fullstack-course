@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { timingSafeEqual } from 'node:crypto';
-import { TELEGRAM_WEBHOOK_SECRET } from '../../token.mjs';
-import { echoMessagesUseCase } from '../application/echo-messages-use-case.mjs';
-import { startCommandUseCase } from '../application/start-command-use-case.mjs';
-import { weatherCommandUseCase } from '../application/weather-command-use-case.mjs';
-import { convertCommandUseCase } from '../application/convert-command-use-case.mjs';
+import { config } from '../config.mjs';
+import { startGreetingUseCase } from '../application/start-greeting-use-case.mjs';
+import { convertCurrencyUseCase } from '../application/convert-currency-use-case.mjs';
+import { weatherUseCase } from '../application/weather-use-case.mjs';
+import { defaultReplyUseCase } from '../application/default-reply-use-case.mjs';
 import { jokeCommandUseCase } from '../application/joke-command-use-case.mjs';
 
 export const telegramWebhookRouter = {
@@ -18,40 +18,49 @@ export const telegramWebhookRouter = {
             return c.json({ error: 'Unauthorized' }, 401);
         }
 
-        const update = await c.req.json();
-        this.dispatch(update);
+        try {
+            this.dispatch(await c.req.json());
+        } catch (err) {
+            console.error('Failed to dispatch update:', err);
+        }
 
-        // Always 200 for an authenticated update, even ones we ignore:
-        // any other status makes Telegram resend the same update.
         return c.json({ status: 'ok' });
     },
 
     isValidSecret(received) {
         if (typeof received !== 'string') return false;
         const a = Buffer.from(received);
-        const b = Buffer.from(TELEGRAM_WEBHOOK_SECRET);
+        const b = Buffer.from(config.telegramWebhookSecret);
         return a.length === b.length && timingSafeEqual(a, b);
     },
 
-    parseCommand(text) {
-        if (!text.startsWith('/')) return { command: null, args: text };
-        const [head, ...rest] = text.trim().split(/\s+/);
+    parseCommand(text = '') {
+        const [head = '', ...rest] = text.trim().split(/\s+/);
+        if (!head.startsWith('/')) return { command: null, args: '' };
         return { command: head.split('@')[0].toLowerCase(), args: rest.join(' ') };
     },
 
+    parseConvertArgs(args) {
+        const parts = args.split(/\s+/).filter(Boolean);
+        if (parts.length !== 3) return {};
+
+        const [rawAmount, from, to] = parts;
+        const amount = /^\d+([.,]\d+)?$/.test(rawAmount) ? Number(rawAmount.replace(',', '.')) : NaN;
+        return { amount, from, to };
+    },
+
     dispatch(update) {
-        console.log(JSON.stringify(update, null, 2));
+        const message = update?.message;
+        if (!message?.chat) return;
 
-        if (!update?.message?.text) return;
-
-        const { command, args } = this.parseCommand(update.message.text);
+        const { command, args } = this.parseCommand(message.text);
         let run;
-        if (command === '/start') run = startCommandUseCase.execute(update);
-        else if (command === '/weather') run = weatherCommandUseCase.execute(update, args);
-        else if (command === '/convert') run = convertCommandUseCase.execute(update, args);
+        if (command === '/start') run = startGreetingUseCase.execute(update);
+        else if (command === '/convert') run = convertCurrencyUseCase.execute(update, this.parseConvertArgs(args));
+        else if (command === '/weather') run = weatherUseCase.execute(update, args);
         else if (command === '/joke') run = jokeCommandUseCase.execute(update, args);
-        else run = echoMessagesUseCase.execute(update);
+        else run = defaultReplyUseCase.execute(update);
 
-        Promise.resolve(run).catch((err) => console.error(`Failed to handle ${command ?? 'message'}:`, err));
+        run.catch((err) => console.error(`Failed to handle ${command ?? 'message'}:`, err));
     },
 };
