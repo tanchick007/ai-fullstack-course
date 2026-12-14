@@ -1,3 +1,4 @@
 node_modules
-token.mjs
+.env
+.env.local
 .DS_Store
