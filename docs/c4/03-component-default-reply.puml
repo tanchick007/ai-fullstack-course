@@ -1,0 +1,29 @@
+@startuml 03-component-default-reply
+!include <C4/C4_Component>
+
+title Component view: default reply (docs/use-cases/user/uc-default-reply.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Everything that is not a known command (text, unknown command, sticker, photo) goes to the default reply. Updates without a new message (e.g. edited messages) are ignored here and never reach a use case.")
+        Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert and /weather. Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(defaultUc, "defaultReplyUseCase", "src/application/default-reply-use-case.mjs", "execute(update): sends the list of commands.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, defaultUc, "execute(update)", "function call, not awaited")
+Rel_U(defaultUc, defaultPresenter, "reply text", "function call (temporary)")
+Rel(defaultUc, client, "sendMessage(chatId, text)", "function call")
+Rel(client, telegram, "sendMessage", "HTTPS, JSON")
+
+SHOW_LEGEND()
+@enduml

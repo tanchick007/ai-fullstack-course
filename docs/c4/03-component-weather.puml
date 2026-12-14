@@ -1,0 +1,33 @@
+@startuml 03-component-weather
+!include <C4/C4_Component>
+
+title Component view: /weather (docs/use-cases/user/uc-weather.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /weather; the whole text after the command (extra spaces collapsed) is the city.")
+        Component(weatherPresenter, "weatherPresenter", "src/presentation/weather-presenter.mjs", "success(weather data): 3 lines in Russian; missingCity(); cityNotFound(city); unavailable(). Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(weatherUc, "weatherUseCase", "src/application/weather-use-case.mjs", "execute(update, city): no city → hint; otherwise gets the weather and decides which reply to send: weather / city not found / unavailable.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(weatherClient, "weatherApiClient", "src/adapters/weather-api-client.mjs", "getCurrentWeather(city): raw current.json data (lang=ru); null if the city is not found (code 1006); throws on other errors and non-JSON responses. The key is never logged.")
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, weatherUc, "execute(update, city)", "function call, not awaited")
+Rel_U(weatherUc, weatherPresenter, "reply text", "function call (temporary)")
+Rel(weatherUc, weatherClient, "getCurrentWeather(city)", "function call")
+Rel(weatherUc, client, "sendMessage(chatId, text)", "function call")
+Rel(weatherClient, weather, "GET /v1/current.json?key=...&q=<city>&lang=ru", "HTTPS, JSON")
+Rel(client, telegram, "sendMessage", "HTTPS, JSON")
+
+SHOW_LEGEND()
+@enduml

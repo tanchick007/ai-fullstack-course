@@ -1,0 +1,29 @@
+@startuml 03-component-start-greeting
+!include <C4/C4_Component>
+
+title Component view: /start (docs/use-cases/user/uc-start-greeting.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /start (any case, /start@BotName allowed).")
+        Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert and /weather. Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(start, "startGreetingUseCase", "src/application/start-greeting-use-case.mjs", "execute(update): takes the user's first name from the Telegram profile (it may be missing) and sends the greeting.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, start, "execute(update)", "function call, not awaited")
+Rel_U(start, startPresenter, "reply text", "function call (temporary)")
+Rel(start, client, "sendMessage(chatId, text)", "function call")
+Rel(client, telegram, "sendMessage", "HTTPS, JSON")
+
+SHOW_LEGEND()
+@enduml

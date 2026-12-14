@@ -1,44 +1,22 @@
 # Telegram bot
 
-A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, answers commands and echoes plain text back.
+A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, converts currencies and shows the current weather; on any other message it suggests the available commands.
 
-> **Project direction:** this bot is the starting point for a Telegram interface to a CRM system. The current commands (weather, currency conversion, jokes, echo) exercise the architecture; CRM features will be added on top of it in the same `presentation` → `application` → `adapters` structure.
+> **Project direction:** this bot is the starting point for a Telegram interface to a CRM system. The current commands (currency conversion, weather) exercise the architecture; CRM features will be added on top of it in the same `presentation` → `application` → `adapters` structure.
 
 ## Commands
 
 | Command | What it does | External service |
 |---|---|---|
-| `/start` | Greeting and the list of commands | — |
-| `/weather <city>` | Current weather in a city: temperature, "feels like", humidity, wind | [WeatherAPI.com](https://www.weatherapi.com) (API key required) |
-| `/convert <amount> <currency>` | Converts the amount from the given currency to US dollars at the ECB rate | [Frankfurter](https://frankfurter.dev) (no key) |
-| `/joke [category]` | A random joke from a category: `Any`, `Misc`, `Programming`, `Dark`, `Pun`, `Spooky`, `Christmas`. No category means `Any`. Jokes flagged nsfw, religious, political, racist, sexist or explicit are filtered out | [JokeAPI](https://v2.jokeapi.dev) (no key) |
-| any other text | The bot repeats it after 2 seconds: `🐒 Haha, I repeat after you: …` | — |
+| `/start` | Greeting by the user's first name, with an example of each command | — |
+| `/convert <amount> <from> <to>` | Converts the amount between two currencies; shows the rate and its date | [Frankfurter](https://frankfurter.dev) (no key) |
+| `/weather <city>` | Current weather in a city: local time, description, temperature, "feels like", wind, humidity | [WeatherAPI.com](https://www.weatherapi.com) (API key required) |
+| `/joke [category]` | A random joke from a category: `Any`, `Misc`, `Programming`, `Dark`, `Pun`, `Spooky`, `Christmas`. No category means `Any`. Jokes flagged nsfw, religious, political, racist, sexist or explicit are filtered out. Kept for future use: replies in English and is not listed in the greeting or the default reply | [JokeAPI](https://v2.jokeapi.dev) (no key) |
+| anything else (text, unknown command, sticker, photo) | "Рад буду помочь, выбери команду" and the list of `/convert` and `/weather` | — |
 
-Examples: `/weather London`, `/convert 100 EUR`, `/convert 10,5 gbp`, `/joke programming`.
+Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`, `/weather New York`.
 
-Commands accept the bot-name suffix (`/joke@MyBot pun`). Commands, currency codes and categories are case-insensitive. The bot replies in English.
-
-## Screenshots
-
-### `/start`
-
-![/start: greeting and the list of commands](docs/screenshots/start.png)
-
-### `/weather <city>`
-
-![/weather London: current weather in London](docs/screenshots/weather.png)
-
-### `/convert <amount> <currency>`
-
-![/convert 100 EUR: 100 euros in US dollars](docs/screenshots/convert.png)
-
-### `/joke [category]`
-
-![/joke programming: a random programming joke](docs/screenshots/joke.png)
-
-### Echo
-
-![Plain text echoed back by the bot](docs/screenshots/echo.png)
+Commands are case-insensitive and accept the bot-name suffix in groups (`/convert@MyBot 100 USD EUR`); extra spaces are ignored. Edited messages get no reply. The bot replies in Russian. Requirements: [docs/specs/](docs/specs/); user scenarios: [docs/use-cases/](docs/use-cases/).
 
 ## Setup and running
 
@@ -48,12 +26,10 @@ Commands accept the bot-name suffix (`/joke@MyBot pun`). Commands, currency code
    npm install
    ```
 
-2. Create `token.mjs` in the project root (it is in `.gitignore`; never commit it):
+2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/). `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
 
-   ```js
-   export const TELEGRAM_TOKEN = '123456:ABC...';            // token from @BotFather
-   export const TELEGRAM_WEBHOOK_SECRET = 'any-random-string'; // 1–256 chars: A-Z a-z 0-9 _ -
-   export const WEATHER_API_KEY = '...';                      // WeatherAPI.com key
+   ```bash
+   cp .env.example .env
    ```
 
 3. Start the tunnel and copy the address it prints, like `https://<random-name>.trycloudflare.com`:
@@ -62,17 +38,16 @@ Commands accept the bot-name suffix (`/joke@MyBot pun`). Commands, currency code
    npm run tunnel
    ```
 
-4. Put that address into `WEBHOOK_URL` in `src/index.mjs`. A quick-tunnel address changes every time `cloudflared` restarts, so repeat this step after each restart.
-
-5. In another terminal, start the bot:
+4. Put that address into `PUBLIC_URL` in `.env.local` in the project root (git-ignored, loaded after `.env`), then start the bot in another terminal. A quick-tunnel address changes every time `cloudflared` restarts, so update `.env.local` and restart the bot after each tunnel restart.
 
    ```bash
+   echo 'PUBLIC_URL=https://<random-name>.trycloudflare.com' > .env.local
    npm start
    ```
 
-   The log should show `setWebhook: { ok: true, result: true, ... }`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
+   The log should show `setWebhook: { ok: true, result: true, ... }`. If a variable is missing, the bot stops right away with `Missing environment variables: …`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
 
-6. Send `/start` to your bot.
+5. Send `/start` to your bot.
 
 ## Project structure
 
@@ -81,39 +56,50 @@ The project deliberately uses a simplified three-layer architecture. Dependencie
 ```
 src/
   index.mjs                         entry point: HTTP server and webhook registration
+  config.mjs                        `config` object: settings and secrets read from process.env (no secrets inside); validate() checks all are set at startup
   presentation/
     telegram-webhook.mjs            root Hono app, mounts the router at /telegram
     telegram-webhook-router.mjs     POST /telegram/webhook: secret check, command parsing, use case dispatch
+    start-greeting-presenter.mjs    reply texts for /start
+    convert-currency-presenter.mjs  reply texts for /convert (number formatting, format hint)
+    weather-presenter.mjs           reply texts for /weather
+    joke-command-presenter.mjs      reply texts for /joke
+    default-reply-presenter.mjs     the list of commands
   application/
-    start-command-use-case.mjs      /start
-    weather-command-use-case.mjs    /weather: input checks and reply text
-    convert-command-use-case.mjs    /convert: input checks and reply text
-    joke-command-use-case.mjs       /joke: category check, content filter, reply text
-    echo-messages-use-case.mjs      everything else: delayed echo
+    start-greeting-use-case.mjs     /start: sends the greeting by name
+    convert-currency-use-case.mjs   /convert: validation, rate, which reply to send
+    weather-use-case.mjs            /weather: which reply to send
+    joke-command-use-case.mjs       /joke: category check, content filter, which reply to send
+    default-reply-use-case.mjs      everything else: sends the list of commands
   adapters/
     telegram-api-client.mjs         Telegram Bot API: sendMessage, setWebhook
-    weather-api-client.mjs          WeatherAPI: raw weather data
-    frankfurter-api-client.mjs      Frankfurter: raw exchange-rate data
+    frankfurter-api-client.mjs      Frankfurter: raw exchange rate between two currencies
+    weather-api-client.mjs          WeatherAPI: raw weather data (lang=ru)
     joke-api-client.mjs             JokeAPI: raw joke object
 docs/
+  specs/                            requirements (in Russian)
+  use-cases/                        user scenarios (PlantUML)
   c4/                               C4 diagrams (PlantUML)
-  screenshots/                      screenshots for this README
-token.mjs                           secrets (not in git)
+.env.example                        secrets template (empty values)
+.env                                secrets (not in git), loaded by npm start
+.env.local                          PUBLIC_URL of the current tunnel (not in git), loaded after .env
 AGENTS.md                           architecture rules for contributors and AI agents
 ```
 
 Rules the code follows:
 
 - Each module exports one object literal (`export const name = { ... }`): no classes, no dependency injection. The file is named after the object in kebab-case (`telegramApiClient` → `telegram-api-client.mjs`).
-- Adapters only call external APIs and return raw data. They report an unknown city, an unknown currency or no matching joke as `null`, and throw on any other error. Only `application/` builds text for the user.
-- Secrets are imported from `token.mjs` only in `adapters/` (plus the webhook secret in the router). The WeatherAPI request URL contains the key, so it is never logged.
+- Adapters only call external APIs and return raw data. They report an unknown city, an unknown currency or no matching joke as `null`, and throw on any other error.
+- Use cases hold the business scenario: what to send and to whom. The wording of every reply lives in the use case's presenter (`presentation/...-presenter.mjs`). For now the use case calls its presenter directly; this will be inverted via ports later (see AGENTS.md).
+- Settings and secrets come from `.env` / `.env.local` through the `config` object in `src/config.mjs`, which reads them from `process.env`. The secrets are used only in `adapters/` (plus the webhook secret in the router). The WeatherAPI request URL contains the key, so it is never logged.
 
 ### Adding a new command
 
 1. If it needs an external service, add an adapter `src/adapters/<service>-api-client.mjs` that returns raw data.
-2. Add a use case `src/application/<name>-command-use-case.mjs` with `execute(update, args)`: check the input, call the adapter, build the reply text, call `telegramApiClient.sendMessage`.
-3. Add one line to `dispatch` in `src/presentation/telegram-webhook-router.mjs`.
-4. Add a line describing the command to the list in `src/application/start-command-use-case.mjs`.
+2. Add a presenter `src/presentation/<name>-presenter.mjs` with one method per reply (data in, string out, in Russian).
+3. Add a use case `src/application/<name>-use-case.mjs` with `execute(update, input)`: check the input, call the adapter, pick the reply from the presenter, call `telegramApiClient.sendMessage`.
+4. Add one line to `dispatch` in `src/presentation/telegram-webhook-router.mjs` (parse the command text into named input there).
+5. Add the command to the greeting in `src/presentation/start-greeting-presenter.mjs` and to the list in `src/presentation/default-reply-presenter.mjs`.
 
 See [AGENTS.md](AGENTS.md) for details.
 
@@ -123,7 +109,8 @@ C4 diagrams in [`docs/c4/`](docs/c4/):
 
 - `01-context.puml`: the bot, its users and external systems
 - `02-container.puml`: the bot backend and the external services it calls
-- `03-component.puml`: objects by layer and how they connect
+- `03-component.puml`: overview of all objects by layer; repeated calls (sending replies, taking texts from presenters) are described in notes instead of drawn
+- `03-component-<use case>.puml` (`convert-currency`, `weather`, `start-greeting`, `default-reply`, `joke`): the objects one use case touches, with all its calls
 - `04-deployment.puml`: local run through a Cloudflare quick tunnel
 
 You can view them with, for example, the PlantUML extension for VS Code.

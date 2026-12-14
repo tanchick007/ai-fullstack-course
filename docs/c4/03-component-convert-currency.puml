@@ -1,0 +1,33 @@
+@startuml 03-component-convert-currency
+!include <C4/C4_Component>
+
+title Component view: /convert (docs/use-cases/user/uc-convert-currency.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /convert, parses '<amount> <from> <to>' into { amount, from, to } (decimal comma allowed; wrong word count or amount syntax → missing / NaN fields).")
+        Component(convertPresenter, "convertCurrencyPresenter", "src/presentation/convert-currency-presenter.mjs", "success(amount, rate data): ≤ 4 decimals, thousands separators, rate and its date; invalid(); unknownCurrency(from, to); unavailable(). Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(convertUc, "convertCurrencyUseCase", "src/application/convert-currency-use-case.mjs", "execute(update, { amount, from, to }): validates the fields (positive amount, 3–5 letter codes), gets the rate, decides which reply to send: success / invalid / unknown currency / unavailable.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(frankfurterClient, "frankfurterApiClient", "src/adapters/frankfurter-api-client.mjs", "getRate(from, to): raw { date, base, quote, rate }; null for an unknown currency (HTTP 422). Throws on other errors and non-JSON responses.")
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, convertUc, "execute(update, { amount, from, to })", "function call, not awaited")
+Rel_U(convertUc, convertPresenter, "reply text", "function call (temporary)")
+Rel(convertUc, frankfurterClient, "getRate(from, to)", "function call")
+Rel(convertUc, client, "sendMessage(chatId, text)", "function call")
+Rel(frankfurterClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS, JSON")
+Rel(client, telegram, "sendMessage", "HTTPS, JSON")
+
+SHOW_LEGEND()
+@enduml
