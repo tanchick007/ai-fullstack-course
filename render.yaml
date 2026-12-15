@@ -5,6 +5,12 @@ services:
     plan: free
     buildCommand: npm ci
     startCommand: npm start
+    # Commits that change only documentation do not trigger an auto-deploy:
+    # everything in docs/ and every Markdown file anywhere in the repository.
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - "**/*.md"
     envVars:
       # npm start uses --env-file-if-exists, which needs Node.js 22.9+.
       - key: NODE_VERSION
