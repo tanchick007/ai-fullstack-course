@@ -108,9 +108,10 @@ See [AGENTS.md](AGENTS.md) for details.
 C4 diagrams in [`docs/c4/`](docs/c4/):
 
 - `01-context.puml`: the bot, its users and external systems
-- `02-container.puml`: the bot backend and the external services it calls
+- `02-container.puml`: the bot backend in production (Render.com) and the external services it calls
 - `03-component.puml`: overview of all objects by layer; repeated calls (sending replies, taking texts from presenters) are described in notes instead of drawn
 - `03-component-<use case>.puml` (`convert-currency`, `weather`, `start-greeting`, `default-reply`, `joke`): the objects one use case touches, with all its calls
-- `04-deployment.puml`: local run through a Cloudflare quick tunnel
+- `04-deployment-local.puml`: local development through a Cloudflare quick tunnel
+- `04-deployment-production.puml`: production on Render.com (`render.yaml` Blueprint)
 
 You can view them with, for example, the PlantUML extension for VS Code.

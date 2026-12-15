@@ -39,7 +39,7 @@ Current objects:
 | Adapters | `src/adapters/weather-api-client.mjs` | `weatherApiClient` | `getCurrentWeather(city)`: raw WeatherAPI `current.json` data with `lang=ru`, `null` if the city is not found (code 1006) |
 | Adapters | `src/adapters/joke-api-client.mjs` | `jokeApiClient` | `getJoke(category, blacklistFlags)`: raw JokeAPI joke object, `null` if no joke matches (no API key). Kept with `/joke`; do not remove |
 
-Requirements are in `docs/specs/`, user scenarios in `docs/use-cases/`, architecture in `docs/c4/` (the component level is `03-component.puml`, an overview, plus one `03-component-<use case>.puml` per use case; including the presenters). All replies to users are in Russian, except `/joke`.
+Requirements are in `docs/specs/`, user scenarios in `docs/use-cases/`, architecture in `docs/c4/` (context; container in production on Render.com; component level: `03-component.puml`, an overview, plus one `03-component-<use case>.puml` per use case, including the presenters; deployment: `04-deployment-local.puml` for development, `04-deployment-production.puml` for Render.com). Environment variables are configuration, not drawn on the diagrams. All replies to users are in Russian, except `/joke`.
 
 ## Rules
 

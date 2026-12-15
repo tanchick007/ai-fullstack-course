@@ -4,7 +4,6 @@
 title Component overview: Bot backend (target state per docs/specs; intermediate step towards ports)\nPer use case views with all calls: 03-component-*.puml
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
-System_Ext(cloudflare, "Cloudflare Tunnel", "~*.trycloudflare.com")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev")
@@ -41,7 +40,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     }
 }
 
-Rel(cloudflare, entry, "POST /telegram/webhook", "HTTP")
+Rel(telegram, entry, "Delivers updates: POST /telegram/webhook", "HTTPS, X-Telegram-Bot-Api-Secret-Token")
 Rel(entry, app, "Passes requests to", "telegramWebhook.app.fetch")
 Rel(app, router, "Mounts routes at /telegram", "app.route()")
 Rel(router, start, "execute(update)", "/start")

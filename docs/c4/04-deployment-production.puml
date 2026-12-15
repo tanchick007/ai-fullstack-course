@@ -1,0 +1,36 @@
+@startuml 04-deployment-production
+!include <C4/C4_Deployment>
+
+title Deployment: production on Render.com\nDeploy: render.yaml Blueprint from the GitHub repository (build: npm ci, start: npm start)
+
+Deployment_Node(phone, "User's device", "iOS / Android / Desktop") {
+    Container(tgapp, "Telegram app", "Telegram client", "Where users chat with the bot.")
+}
+
+Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
+    Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage.")
+}
+
+Deployment_Node(render, "Render.com", "Managed PaaS") {
+    Deployment_Node(service, "Web service telegram-bot", "free plan, Node.js 24 runtime", "https:~//telegram-bot.onrender.com. Free plan: sleeps after 15 min without requests; the first update then waits ~1 min and Telegram retries.") {
+        Deployment_Node(node, "Node.js process", "npm start") {
+            Container(backend, "Bot backend", "Hono, @hono/node-server", "Listens on the PORT Render assigns. On startup checks its settings and calls setWebhook with its public URL.")
+        }
+    }
+}
+
+Deployment_Node(ext, "Third-party APIs", "Public internet") {
+    Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
+    Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key, free plan with a monthly limit.")
+    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes; no API key.")
+}
+
+Rel(tgapp, tgapi, "Messages", "MTProto")
+Rel(tgapi, backend, "Delivers updates", "HTTPS POST /telegram/webhook (TLS terminated by Render)")
+Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
+Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
+Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
+Rel(backend, jokeapi, "GET /joke/{category}", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

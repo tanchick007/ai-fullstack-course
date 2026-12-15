@@ -1,25 +1,25 @@
 @startuml 02-container
 !include <C4/C4_Container>
 
-title Container: Telegram Bot (target state per docs/specs)
+title Container: Telegram Bot in production (Render.com)\nLocal development: 04-deployment-local.puml
 
 Person(user, "Telegram user", "Writes to the bot in a private chat or a group.")
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v2/rate/{from}/{to}")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com/v1/current.json")
+System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev/joke/{category}")
 
 System_Boundary(bot, "Telegram Bot") {
-    Container(cloudflare, "Cloudflare Tunnel", "cloudflared quick tunnel, *.trycloudflare.com", "Public HTTPS address of the bot. Receives updates from Telegram and forwards them to the locally running backend. The URL changes on every cloudflared restart.")
-    Container(backend, "Bot backend", "Node.js, Hono, @hono/node-server", "HTTP server on PORT (default 3000). Exposes POST /telegram/webhook, rejects requests without the correct secret header and always answers Telegram 200. Routes by the first word: /start, /convert, /weather, everything else (text, unknown command, sticker) to the default reply; ignores updates without a new message. Replies in Russian. Registers its webhook with Telegram on startup.")
+    Container(backend, "Bot backend", "Node.js 24, Hono, @hono/node-server; Render web service", "Public at https:~//telegram-bot.onrender.com. Exposes POST /telegram/webhook, rejects requests without the correct secret header and always answers Telegram 200. Routes by the first word: /start, /convert, /weather, /joke, everything else (text, unknown command, sticker) to the default reply; ignores updates without a new message. Replies in Russian. Checks its settings and registers its webhook with Telegram on startup.")
 }
 
 Rel(user, telegram, "Sends commands, text, stickers; reads replies", "Telegram app")
-Rel(telegram, cloudflare, "Delivers updates", "HTTPS POST /telegram/webhook, X-Telegram-Bot-Api-Secret-Token")
-Rel(cloudflare, backend, "Forwards updates", "HTTP, localhost:3000")
+Rel(telegram, backend, "Delivers updates", "HTTPS POST /telegram/webhook, X-Telegram-Bot-Api-Secret-Token")
 Rel(backend, telegram, "setWebhook (startup), sendMessage (replies)", "HTTPS, JSON")
 Rel(backend, frankfurter, "GET /v2/rate/{from}/{to} (for /convert)", "HTTPS, JSON, no key")
 Rel(backend, weather, "GET /v1/current.json?q=<city>&lang=ru (for /weather)", "HTTPS, JSON, API key")
+Rel(backend, jokeapi, "GET /joke/{category} (for /joke)", "HTTPS, JSON, no key")
 
 SHOW_LEGEND()
 @enduml

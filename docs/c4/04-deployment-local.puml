@@ -1,35 +1,33 @@
-@startuml 04-deployment
+@startuml 04-deployment-local
 !include <C4/C4_Deployment>
 
-title Deployment: local development with a Cloudflare quick tunnel (target state per docs/specs)
+title Deployment: local development with a Cloudflare quick tunnel\nRun: npm run tunnel → put its URL into PUBLIC_URL → npm start (in a second terminal)
 
 Deployment_Node(phone, "User's device", "iOS / Android / Desktop") {
-    Container(tgapp, "Telegram app", "Telegram client", "Where the user chats with the bot.")
+    Container(tgapp, "Telegram app", "Telegram client", "The developer chats with the bot to test it.")
 }
 
 Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
     Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage.")
 }
 
-Deployment_Node(fcloud, "Frankfurter", "Public open-source service") {
-    Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates between two currencies; no API key, free.")
-}
-
-Deployment_Node(wapi, "WeatherAPI.com cloud", "Third-party SaaS") {
-    Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather for a city; personal API key, free plan with a monthly limit.")
-}
-
 Deployment_Node(cfedge, "Cloudflare edge", "Cloudflare global network") {
-    Container(cfpublic, "Quick tunnel endpoint", "https://RANDOM-NAME.trycloudflare.com", "Public HTTPS address; the URL changes on every cloudflared restart.")
+    Container(cfpublic, "Quick tunnel endpoint", "https:~//RANDOM-NAME.trycloudflare.com", "Public HTTPS address; the URL changes on every cloudflared restart, so the bot must be restarted with the new PUBLIC_URL.")
 }
 
 Deployment_Node(mac, "Developer machine", "macOS") {
     Deployment_Node(cfd, "cloudflared process", "npm run tunnel") {
         Container(tunnel, "Tunnel agent", "cloudflared", "Holds an outbound connection to Cloudflare and forwards traffic to localhost:3000.")
     }
-    Deployment_Node(node, "Node.js process", "npm start (node src/index.mjs)") {
-        Container(backend, "Bot backend", "Hono, @hono/node-server", "Listens on PORT (default 3000).")
+    Deployment_Node(node, "Node.js process", "npm start") {
+        Container(backend, "Bot backend", "Node.js 24, Hono, @hono/node-server", "Listens on PORT (default 3000). On startup checks its settings and calls setWebhook with the tunnel URL.")
     }
+}
+
+Deployment_Node(ext, "Third-party APIs", "Public internet") {
+    Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
+    Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key.")
+    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes; no API key.")
 }
 
 Rel(tgapp, tgapi, "Messages", "MTProto")
@@ -37,8 +35,9 @@ Rel(tgapi, cfpublic, "Delivers updates", "HTTPS POST /telegram/webhook")
 Rel(tunnel, cfpublic, "Opens outbound tunnel", "QUIC / HTTP2")
 Rel(tunnel, backend, "Forwards requests", "HTTP, localhost:3000")
 Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
-Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to} (for /convert)", "HTTPS")
-Rel(backend, weatherapi, "GET current.json?lang=ru (for /weather)", "HTTPS")
+Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
+Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
+Rel(backend, jokeapi, "GET /joke/{category}", "HTTPS")
 
 SHOW_LEGEND()
 @enduml
