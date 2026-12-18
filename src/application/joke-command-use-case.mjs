@@ -4,32 +4,34 @@ import { jokeApiClient } from '../adapters/joke-api-client.mjs';
 import { jokeCommandPresenter } from '../presentation/joke-command-presenter.mjs';
 
 export const jokeCommandUseCase = {
-    categories: ['Any', 'Misc', 'Programming', 'Dark', 'Pun', 'Spooky', 'Christmas'],
+    // Used when the user gives no category.
+    anyCategory: 'Any',
 
-    blacklistFlags: ['nsfw', 'religious', 'political', 'racist', 'sexist', 'explicit'],
+    // JokeAPI category names are Latin words. Anything else cannot match a category,
+    // so it is answered as "no jokes" without asking the service.
+    categoryPattern: /^[a-z]+$/i,
 
-    // `category` is the text after the command; empty means Any.
-    async execute(update, category) {
-        const text = await this.decideReply(category);
+    // `input` is { category: string } ('' for none), already parsed by the caller; {} if the format is wrong.
+    async execute(update, input) {
+        const text = await this.decideReply(input);
         await telegramApiClient.sendMessage(update.message.chat.id, text);
     },
 
     // Picks the reply for the scenario; the wording comes from jokeCommandPresenter.
-    async decideReply(requestedCategory) {
-        const requested = requestedCategory.trim() || 'Any';
-        const category = this.categories.find((c) => c.toLowerCase() === requested.toLowerCase());
-
-        if (!category) return jokeCommandPresenter.unknownCategory(requested, this.categories);
+    async decideReply({ category } = {}) {
+        if (typeof category !== 'string') return jokeCommandPresenter.invalid();
+        if (category && !this.categoryPattern.test(category)) return jokeCommandPresenter.noJokes(category);
 
         let joke;
         try {
-            joke = await jokeApiClient.getJoke(category, this.blacklistFlags);
+            // Safe mode is always on (in the adapter); case does not matter to JokeAPI.
+            joke = await jokeApiClient.getJoke(category || this.anyCategory);
         } catch (err) {
-            console.error('Failed to get joke:', err);
+            console.error('Failed to get joke:', err.message);
             return jokeCommandPresenter.unavailable();
         }
 
-        if (!joke) return jokeCommandPresenter.noJoke(category);
+        if (!joke) return jokeCommandPresenter.noJokes(category);
 
         return jokeCommandPresenter.joke(joke);
     },

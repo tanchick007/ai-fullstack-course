@@ -8,7 +8,7 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Boundary(presentation, "src/presentation/") {
         Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Everything that is not a known command (text, unknown command, sticker, photo) goes to the default reply. Updates without a new message (e.g. edited messages) are ignored here and never reach a use case.")
-        Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert and /weather. Data in, string out.")
+        Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert, /weather and /joke (no /start). Data in, string out.")
     }
 
     Boundary(application, "src/application/") {

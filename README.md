@@ -1,6 +1,6 @@
 # Telegram bot
 
-A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, converts currencies and shows the current weather; on any other message it suggests the available commands.
+A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, converts currencies, shows the current weather and tells jokes; on any other message it suggests the available commands.
 
 > **Project direction:** this bot is the starting point for a Telegram interface to a CRM system. The current commands (currency conversion, weather) exercise the architecture; CRM features will be added on top of it in the same `presentation` → `application` → `adapters` structure.
 
@@ -11,10 +11,10 @@ A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages ove
 | `/start` | Greeting by the user's first name, with an example of each command | — |
 | `/convert <amount> <from> <to>` | Converts the amount between two currencies; shows the rate and its date | [Frankfurter](https://frankfurter.dev) (no key) |
 | `/weather <city>` | Current weather in a city: local time, description, temperature, "feels like", wind, humidity | [WeatherAPI.com](https://www.weatherapi.com) (API key required) |
-| `/joke [category]` | A random joke from a category: `Any`, `Misc`, `Programming`, `Dark`, `Pun`, `Spooky`, `Christmas`. No category means `Any`. Jokes flagged nsfw, religious, political, racist, sexist or explicit are filtered out. Kept for future use: replies in English and is not listed in the greeting or the default reply | [JokeAPI](https://v2.jokeapi.dev) (no key) |
-| anything else (text, unknown command, sticker, photo) | "Рад буду помочь, выбери команду" and the list of `/convert` and `/weather` | — |
+| `/joke [category]` | A random safe joke (JokeAPI safe mode), from any category or the given one (`/joke programming`, case-insensitive). The joke is sent as is, in English; the other replies are in Russian | [JokeAPI](https://v2.jokeapi.dev) (no key) |
+| anything else (text, unknown command, sticker, photo) | "Рад буду помочь, выбери команду" and the list of `/convert`, `/weather` and `/joke` | — |
 
-Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`, `/weather New York`.
+Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`, `/weather New York`, `/joke`, `/joke programming`.
 
 Commands are case-insensitive and accept the bot-name suffix in groups (`/convert@MyBot 100 USD EUR`); extra spaces are ignored. Edited messages get no reply. The bot replies in Russian. Requirements: [docs/specs/](docs/specs/); user scenarios: [docs/use-cases/](docs/use-cases/).
 
@@ -26,7 +26,7 @@ Commands are case-insensitive and accept the bot-name suffix in groups (`/conver
    npm install
    ```
 
-2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/). `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
+2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/); `JOKE_API_URL` (JokeAPI address) is already filled in. `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
 
    ```bash
    cp .env.example .env
@@ -47,7 +47,11 @@ Commands are case-insensitive and accept the bot-name suffix in groups (`/conver
 
    The log should show `setWebhook: { ok: true, result: true, ... }`. If a variable is missing, the bot stops right away with `Missing environment variables: …`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
 
-5. Send `/start` to your bot.
+5. Send `/start` to your bot. To check that the server is up without Telegram, open `/health`: it answers `200 {"status":"ok"}`.
+
+   ```bash
+   curl http://localhost:3000/health
+   ```
 
 ## Project structure
 
@@ -58,7 +62,8 @@ src/
   index.mjs                         entry point: HTTP server and webhook registration
   config.mjs                        `config` object: settings and secrets read from process.env (no secrets inside); validate() checks all are set at startup
   presentation/
-    telegram-webhook.mjs            root Hono app, mounts the router at /telegram
+    telegram-webhook.mjs            root Hono app, mounts the routers at /telegram and /health
+    health-router.mjs               GET /health: {"status":"ok"} while the process is up (no secrets, no external calls)
     telegram-webhook-router.mjs     POST /telegram/webhook: secret check, command parsing, use case dispatch
     start-greeting-presenter.mjs    reply texts for /start
     convert-currency-presenter.mjs  reply texts for /convert (number formatting, format hint)
@@ -69,13 +74,13 @@ src/
     start-greeting-use-case.mjs     /start: sends the greeting by name
     convert-currency-use-case.mjs   /convert: validation, rate, which reply to send
     weather-use-case.mjs            /weather: which reply to send
-    joke-command-use-case.mjs       /joke: category check, content filter, which reply to send
+    joke-command-use-case.mjs       /joke: category check, which reply to send
     default-reply-use-case.mjs      everything else: sends the list of commands
   adapters/
     telegram-api-client.mjs         Telegram Bot API: sendMessage, setWebhook
     frankfurter-api-client.mjs      Frankfurter: raw exchange rate between two currencies
     weather-api-client.mjs          WeatherAPI: raw weather data (lang=ru)
-    joke-api-client.mjs             JokeAPI: raw joke object
+    joke-api-client.mjs             JokeAPI: raw safe joke object
 docs/
   specs/                            requirements (in Russian)
   use-cases/                        user scenarios (PlantUML)

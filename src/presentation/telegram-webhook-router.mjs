@@ -49,6 +49,13 @@ export const telegramWebhookRouter = {
         return { amount, from, to };
     },
 
+    // `/joke` takes at most one word: none → { category: '' }, one → { category }, more → {} (invalid format).
+    parseJokeArgs(args) {
+        const parts = args.split(/\s+/).filter(Boolean);
+        if (parts.length > 1) return {};
+        return { category: parts[0] ?? '' };
+    },
+
     dispatch(update) {
         const message = update?.message;
         if (!message?.chat) return;
@@ -58,7 +65,7 @@ export const telegramWebhookRouter = {
         if (command === '/start') run = startGreetingUseCase.execute(update);
         else if (command === '/convert') run = convertCurrencyUseCase.execute(update, this.parseConvertArgs(args));
         else if (command === '/weather') run = weatherUseCase.execute(update, args);
-        else if (command === '/joke') run = jokeCommandUseCase.execute(update, args);
+        else if (command === '/joke') run = jokeCommandUseCase.execute(update, this.parseJokeArgs(args));
         else run = defaultReplyUseCase.execute(update);
 
         run.catch((err) => console.error(`Failed to handle ${command ?? 'message'}:`, err));

@@ -8,7 +8,7 @@ System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Boundary(presentation, "src/presentation/") {
         Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /start (any case, /start@BotName allowed).")
-        Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert and /weather. Data in, string out.")
+        Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert, /weather and /joke. Data in, string out.")
     }
 
     Boundary(application, "src/application/") {

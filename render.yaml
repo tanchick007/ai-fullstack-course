@@ -5,24 +5,21 @@ services:
     plan: free
     buildCommand: npm ci
     startCommand: npm start
-    # Commits that change only documentation do not trigger an auto-deploy:
-    # everything in docs/ and every Markdown file anywhere in the repository.
+    healthCheckPath: /health
     buildFilter:
       ignoredPaths:
         - docs/**
         - "**/*.md"
     envVars:
-      # npm start uses --env-file-if-exists, which needs Node.js 22.9+.
       - key: NODE_VERSION
         value: "24"
-      # Secrets: sync: false means Render asks for the value when the Blueprint is created
-      # and never stores it in the repository.
       - key: TELEGRAM_TOKEN
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
       - key: WEATHER_API_KEY
         sync: false
-      # The service's own address
       - key: PUBLIC_URL
         sync: false
+      - key: JOKE_API_URL
+        value: https://v2.jokeapi.dev

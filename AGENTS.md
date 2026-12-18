@@ -4,12 +4,7 @@ Telegram bot (Node.js, ES modules `.mjs`, Hono). Source code lives in `src/`. Ru
 
 ## Architecture: three layers, migrating step by step towards ports
 
-The project currently uses a **simplified three-layer architecture**. It is being moved **in deliberate intermediate steps** towards Clean-Architecture-style dependency inversion: use cases will depend on ports (interfaces), and everything external (Telegram, third-party APIs, presenters) will become adapters in an infrastructure layer. Each step must leave the code working and consistent; do not jump ahead (no ports, DI or composition root until that step is decided), and do not push back on the direction itself.
-
-Steps so far:
-
-1. Done: the presentation layer parses command text; use cases receive named values (`/convert` → `{ amount, from, to }`).
-2. Done: **presenters**. One presenter per use case in `src/presentation/` builds the reply strings. The use case keeps the business scenario (what to send, to whom, how many messages), calls its presenter directly for the text and sends it via `telegramApiClient`. This direct call is a temporary upward dependency (see rule 1), to be inverted via output ports in a later step.
+The project currently uses a **simplified three-layer architecture**, moving in deliberate intermediate steps towards ports (see [Planned evolution](#planned-evolution) for the steps done and ahead).
 
 ```
 src/index.mjs          → entry point: imports the presentation object and starts it
@@ -22,38 +17,41 @@ Current objects:
 
 | Layer | File | Object | Responsibility |
 |---|---|---|---|
-| Presentation | `src/presentation/telegram-webhook.mjs` | `telegramWebhook` | `app`: root Hono app, mounts `telegramWebhookRouter.routes` under `/telegram` |
-| Presentation | `src/presentation/telegram-webhook-router.mjs` | `telegramWebhookRouter` | `routes` (Hono sub-app) for `POST /telegram/webhook`: checks the secret header, ignores updates without a new `message`, parses the first word (case-insensitive, `@BotName` suffix and extra spaces allowed) and dispatches to a use case; turns command text into the use case's named input (`/convert` text → `{ amount, from, to }`); always answers 200 to an authenticated request |
-| Presentation | `src/presentation/start-greeting-presenter.mjs` | `startGreetingPresenter` | `greeting(firstName)`: with or without the name, examples of `/convert` and `/weather` |
+| Presentation | `src/presentation/telegram-webhook.mjs` | `telegramWebhook` | `app`: root Hono app, mounts `telegramWebhookRouter.routes` under `/telegram` and `healthRouter.routes` under `/health`; JSON 404 for other paths |
+| Presentation | `src/presentation/health-router.mjs` | `healthRouter` | `routes` (Hono sub-app) for `GET /health`: `200 {"status":"ok"}` (405 for other methods); no secret, no use case, no external calls: only shows that the process is up. Render's `healthCheckPath` |
+| Presentation | `src/presentation/telegram-webhook-router.mjs` | `telegramWebhookRouter` | `routes` (Hono sub-app) for `POST /telegram/webhook`: checks the secret header, ignores updates without a new `message`, parses the first word (case-insensitive, `@BotName` suffix and extra spaces allowed) and dispatches to a use case; turns command text into the use case's named input (`/convert` text → `{ amount, from, to }`, `/joke` text → `{ category }` or `{}` for extra words); always answers 200 to an authenticated request |
+| Presentation | `src/presentation/start-greeting-presenter.mjs` | `startGreetingPresenter` | `greeting(firstName)`: with or without the name, examples of `/convert`, `/weather` and `/joke` |
 | Presentation | `src/presentation/convert-currency-presenter.mjs` | `convertCurrencyPresenter` | `success(amount, rateData)` (≤ 4 decimals, thousands separators, rate and its date), `invalid()`, `unknownCurrency(from, to)`, `unavailable()` |
 | Presentation | `src/presentation/weather-presenter.mjs` | `weatherPresenter` | `success(weatherData)` (3 lines in Russian), `missingCity()`, `cityNotFound(city)`, `unavailable()` |
-| Presentation | `src/presentation/default-reply-presenter.mjs` | `defaultReplyPresenter` | `commandList()`: "Рад буду помочь, выбери команду" with `/convert` and `/weather` |
-| Presentation | `src/presentation/joke-command-presenter.mjs` | `jokeCommandPresenter` | `joke(joke)`, `unknownCategory(requested, categories)`, `noJoke(category)`, `unavailable()`; in English |
+| Presentation | `src/presentation/default-reply-presenter.mjs` | `defaultReplyPresenter` | `commandList()`: "Рад буду помочь, выбери команду" with `/convert`, `/weather` and `/joke` (no `/start`: a known spec error, see `docs/specs/02-weather.md`) |
+| Presentation | `src/presentation/joke-command-presenter.mjs` | `jokeCommandPresenter` | `joke(joke)` (😄 + text, or setup, empty line, delivery; the joke as is, in English), `invalid()`, `noJokes(category)`, `unavailable()`; in Russian |
 | Application | `src/application/start-greeting-use-case.mjs` | `startGreetingUseCase` | `/start`: takes the first name from the Telegram profile (may be missing), sends the greeting |
 | Application | `src/application/convert-currency-use-case.mjs` | `convertCurrencyUseCase` | `/convert`: `execute(update, { amount, from, to })` with already parsed fields; validates them (business rules), gets the rate, `decideReply` picks success / invalid / unknown currency / unavailable |
 | Application | `src/application/weather-use-case.mjs` | `weatherUseCase` | `/weather`: `execute(update, city)`, the whole text after the command is the city; `decideReply` picks weather / missing city / city not found / unavailable |
-| Application | `src/application/joke-command-use-case.mjs` | `jokeCommandUseCase` | `/joke`: `execute(update, category)`; checks the category (none → Any), filters out offensive flags; `decideReply` picks joke / unknown category / no joke / unavailable. Kept for future use: not in the specs, replies in English, not listed in the greeting or default reply. Do not remove |
+| Application | `src/application/joke-command-use-case.mjs` | `jokeCommandUseCase` | `/joke` (`docs/specs/03-joke.md`, `uc-joke.puml`): `execute(update, { category })`; no category string → invalid format, empty → Any, not Latin letters → no jokes without asking JokeAPI; `decideReply` picks joke / invalid / no jokes / unavailable |
 | Application | `src/application/default-reply-use-case.mjs` | `defaultReplyUseCase` | Anything else (text, unknown command, sticker, photo): sends the command list |
 | Adapters | `src/adapters/telegram-api-client.mjs` | `telegramApiClient` | `sendMessage(chatId, text)`, `setWebhook(url)` via `fetch` |
 | Adapters | `src/adapters/frankfurter-api-client.mjs` | `frankfurterApiClient` | `getRate(from, to)`: raw `GET /v2/rate/{from}/{to}` data `{ date, base, quote, rate }`, `null` if a currency is unknown (HTTP 422; no API key) |
 | Adapters | `src/adapters/weather-api-client.mjs` | `weatherApiClient` | `getCurrentWeather(city)`: raw WeatherAPI `current.json` data with `lang=ru`, `null` if the city is not found (code 1006) |
-| Adapters | `src/adapters/joke-api-client.mjs` | `jokeApiClient` | `getJoke(category, blacklistFlags)`: raw JokeAPI joke object, `null` if no joke matches (no API key). Kept with `/joke`; do not remove |
+| Adapters | `src/adapters/joke-api-client.mjs` | `jokeApiClient` | `getJoke(category)`: `GET {JOKE_API_URL}/joke/{category}?safe-mode`, raw single / twopart joke object, `null` for error code 106 (unknown category or no safe jokes); throws on other errors, non-JSON and responses without the expected fields (no API key) |
 
-Requirements are in `docs/specs/`, user scenarios in `docs/use-cases/`, architecture in `docs/c4/` (context; container in production on Render.com; component level: `03-component.puml`, an overview, plus one `03-component-<use case>.puml` per use case, including the presenters; deployment: `04-deployment-local.puml` for development, `04-deployment-production.puml` for Render.com). Environment variables are configuration, not drawn on the diagrams. All replies to users are in Russian, except `/joke`.
+Requirements are in `docs/specs/`, user scenarios in `docs/use-cases/`, architecture in `docs/c4/` (context; container in production on Render.com; component level: `03-component.puml`, an overview, plus one `03-component-<use case>.puml` per use case, including the presenters; deployment: `04-deployment-local.puml` for development, `04-deployment-production.puml` for Render.com). Environment variables are configuration, not drawn on the diagrams. All replies to users are in Russian; `/joke` sends the joke text itself as JokeAPI returns it, in English.
 
 ## Rules
 
 1. **Dependencies go one way only:** `index.mjs` → `presentation` → `application` → `adapters`. A layer never imports from a layer above it (e.g. `adapters` must not import `application`). **Temporary exception:** a use case may import its own presenter (`...Presenter`) from `presentation/`, and nothing else from there. This dependency will be inverted via output ports later.
 2. **Object literals, not classes.** Each module exports one object created immediately: `export const name = { ... }`. No `class`, no factories, no constructors. A library instance (e.g. `new Hono()`) may only be a property of such an object; helpers are methods, not loose functions.
-3. **No Dependency Inversion / DI yet.** Modules import what they need directly by name. Ports, injected dependencies and a composition root are planned for a later step; don't introduce them before that step is decided.
+3. **No Dependency Inversion / DI yet.** Modules import what they need directly by name. Ports, injected dependencies and a composition root are planned for a later step (see Planned evolution); don't introduce them before that step is decided.
 4. **No separate entities, DTOs or mappers (for now).** Work with Telegram's raw `update` objects directly in the application layer.
 5. **One object per file**, file named after the object in kebab-case: `telegramApiClient` → `telegram-api-client.mjs`.
+   **Use cases and presenters come in pairs with the same base name**, taken from the use case in `docs/use-cases/` (`uc-convert-currency.puml`): `convertCurrencyUseCase` in `application/convert-currency-use-case.mjs` and `convertCurrencyPresenter` in `presentation/convert-currency-presenter.mjs`. Every use case has exactly one presenter, and a presenter serves only its own use case.
 6. **Folder names are lowercase:** `presentation`, `application`, `adapters`.
 7. **Keep it minimal.** Add a new object only when it clearly belongs to one layer and has a distinct responsibility; prefer extending an existing object over adding abstraction.
 
 ## Where new code goes
 
 - New way of triggering the bot (webhook server, CLI command, cron) → `presentation/`
+- New HTTP route outside `/telegram` → a `...Router` object with a Hono `routes` sub-app in `presentation/`, mounted in `telegramWebhook.app` (like `healthRouter`). `GET /health` stays a liveness check: no secrets, no use case, no calls to external services
 - New command → a new `...UseCase` object (`...-use-case.mjs`, named after its use case in `docs/use-cases/`) in `application/` + its `...Presenter` (`...-presenter.mjs`, same base name) in `presentation/` + one dispatch line in `src/presentation/telegram-webhook-router.mjs` + the command in the greeting and default-reply texts (+ an adapter in `adapters/` if it needs an external service) + a `docs/c4/03-component-<use case>.puml` view and the overview update
 - Parsing command text (splitting words, positions, decimal comma) is the presentation layer's job: a use case receives named values (e.g. `{ amount, from, to }`), not the raw argument string, and validates them by business rules
 - Adapters return raw data from the external service and never build text for the user
@@ -61,4 +59,20 @@ Requirements are in `docs/specs/`, user scenarios in `docs/use-cases/`, architec
 - Every `fetch` in an adapter has a timeout: a `timeoutMs` property on the adapter (5000 for third-party APIs, 10000 for Telegram) and `signal: AbortSignal.timeout(this.timeoutMs)`. A timeout throws `TimeoutError`, which the use cases handle like any other service failure
 - Other new bot behavior (filtering, new reply conditions) → `application/`, as a new `...UseCase` object or a method of an existing one; a changed wording → the presenter
 - New external service or new Telegram API method (database, file storage, another API) → `adapters/`
-- Configuration and secrets: the values live in the git-ignored `.env` (template: `.env.example`) and `.env.local` in the project root, loaded by `npm start` (`--env-file-if-exists`). `src/config.mjs` exports one `config` object read from `process.env` (`telegramToken`, `telegramWebhookSecret`, `weatherApiKey`, `publicUrl`) and holds no secrets; nothing else reads `process.env` for these. `index.mjs` calls `config.validate()` before starting the server: it iterates over the value properties of `config` (methods are skipped) and, if any is missing or empty, prints their keys (never values) and exits with code 1. A new variable → one property in `config` (checked automatically), a commented line in `.env.example` and an `envVars` entry in `render.yaml` (the Render.com Blueprint; secrets with `sync: false`). `config.telegramToken` and `config.weatherApiKey` are used only inside `adapters/`; `config.telegramWebhookSecret` also by the webhook router; `config.publicUrl` by `index.mjs`. Never hard-code or log the secrets (the WeatherAPI request URL contains the key).
+- Configuration and secrets: the values live in the git-ignored `.env` (template: `.env.example`) and `.env.local` in the project root, loaded by `npm start` (`--env-file-if-exists`). `src/config.mjs` exports one `config` object read from `process.env` (`telegramToken`, `telegramWebhookSecret`, `weatherApiKey`, `publicUrl`, `jokeApiUrl`) and holds no secrets; nothing else reads `process.env` for these. `index.mjs` calls `config.validate()` before starting the server: it iterates over the value properties of `config` (methods are skipped) and, if any is missing or empty, prints their keys (never values) and exits with code 1. A new variable → one property in `config` (checked automatically), a commented line in `.env.example` and an `envVars` entry in `render.yaml` (the Render.com Blueprint; secrets with `sync: false`). `config.telegramToken` and `config.weatherApiKey` are used only inside `adapters/`; `config.telegramWebhookSecret` also by the webhook router; `config.publicUrl` by `index.mjs`; `config.jokeApiUrl` (not a secret) by `jokeApiClient`. Never hard-code or log the secrets (the WeatherAPI request URL contains the key).
+
+## Planned evolution
+
+The target is Clean-Architecture-style dependency inversion: use cases depend on ports (interfaces), and everything external (Telegram, third-party APIs, presenters) becomes an adapter in an infrastructure layer. The project gets there **in deliberate intermediate steps**. Each step must leave the code working and consistent and update this file to describe the new state. Do not jump ahead (no ports, DI or composition root before that step is decided), and do not push back on the direction itself.
+
+Done:
+
+1. **Parsing in presentation.** The presentation layer parses command text; use cases receive named values (`/convert` → `{ amount, from, to }`).
+2. **Presenters.** One presenter per use case in `src/presentation/` builds the reply strings. The use case keeps the business scenario (what to send, to whom, how many messages), calls its presenter directly for the text and sends it via `telegramApiClient`. This direct call is the temporary upward dependency of rule 1.
+
+Next (order and details decided step by step; until a step is decided, the rules above apply as written):
+
+3. **Output ports.** Invert the use case → presenter / `telegramApiClient` dependency: the use case calls an output port, and the presenter plus Telegram sending sit behind it. The temporary exception in rule 1 then goes away.
+4. **Ports for external services.** Use cases depend on ports for rates, weather and jokes instead of importing `frankfurterApiClient`, `weatherApiClient` and `jokeApiClient` by name; the API clients implement them.
+5. **Infrastructure layer and composition root.** Adapters move into an infrastructure layer; one place (`index.mjs` or a composition root) wires use cases to their port implementations. Rules 2 and 3 are revised at this step.
+6. **Own input model.** Use cases stop receiving Telegram's raw `update` (rule 4): the presentation layer passes only what the scenario needs (chat id, first name, parsed arguments).

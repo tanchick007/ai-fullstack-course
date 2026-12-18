@@ -1,0 +1,49 @@
+@startuml UC_Joke
+title Сценарий — Шутка (/joke)
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+== Запрос шутки ==
+
+user -> system : Отправляет /joke или /joke <категория>\nнапример /joke programming
+activate system
+
+alt Успех: шутка найдена
+    alt Шутка из одной части
+        system --> user : Текст шутки
+    else Шутка из двух частей (завязка и развязка)
+        system --> user : "😄 What do you call a pile of kittens?\n\nA meowntain."
+    end
+else Лишние слова после категории (/joke programming please)
+    system --> user : "🤔 Не понял запрос.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else Для категории нет шуток: неизвестная категория\nили в ней нет безопасных шуток (/joke foo)
+    system --> user : "❌ Не нашёл шуток в категории «foo».\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else Сервис шуток отказал: недоступен,\nответил ошибкой или ответом в неожиданном формате
+    system --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+
+deactivate system
+
+note right of system
+    Без категории — шутка из любой категории.
+    Категория — одно слово, регистр не важен
+    (programming, Programming, PROGRAMMING).
+    Шутки только безопасные, подходящие
+    для широкой аудитории.
+end note
+
+note right of system
+    Текст шутки приходит как есть,
+    на английском, без перевода.
+    Остальные ответы бота — на русском.
+end note
+
+== После отказа сервиса шуток ==
+
+user -> system : Отправляет другую команду\nнапример /weather Минск
+activate system
+system --> user : Обычный ответ: отказ сервиса шуток\nне влияет на остальные команды
+deactivate system
+
+@enduml

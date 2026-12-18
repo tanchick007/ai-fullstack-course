@@ -1,22 +1,28 @@
-// Reply strings for /joke (in English). Data in, string out: no decisions, no sending.
+// Reply strings for /joke (in Russian; the joke itself as JokeAPI returns it, in English).
+// Data in, string out: no decisions, no sending.
 export const jokeCommandPresenter = {
-    // `joke` is JokeAPI's raw joke object.
+    formatHint: [
+        'Формат: /joke или /joke <категория>',
+        'Например: /joke programming',
+    ].join('\n'),
+
+    // `joke` is JokeAPI's raw joke object: single (joke) or twopart (setup, delivery).
     joke(joke) {
-        const body = joke.type === 'twopart'
+        const text = joke.type === 'twopart'
             ? `${joke.setup.trim()}\n\n${joke.delivery.trim()}`
             : joke.joke.trim();
-        return `😂 ${joke.category}\n\n${body}`;
+        return `😄 ${text}`;
     },
 
-    unknownCategory(requested, categories) {
-        return `🤷 I do not know the category "${requested}".\nCategories: ${categories.join(', ')}. Example: /joke Programming`;
+    invalid() {
+        return `🤔 Не понял запрос.\n${this.formatHint}`;
     },
 
-    noJoke(category) {
-        return `😶 I could not find a joke in the category "${category}". Try another one.`;
+    noJokes(category) {
+        return `❌ Не нашёл шуток в категории «${category}».\n${this.formatHint}`;
     },
 
     unavailable() {
-        return '⚠️ The joke service is unavailable right now. Please try again later.';
+        return '⚠️ Сервис шуток сейчас недоступен, попробуй позже.';
     },
 };

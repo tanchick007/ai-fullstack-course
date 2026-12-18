@@ -27,7 +27,7 @@ Deployment_Node(mac, "Developer machine", "macOS") {
 Deployment_Node(ext, "Third-party APIs", "Public internet") {
     Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
     Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key.")
-    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes; no API key.")
+    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes in English; safe mode; no API key.")
 }
 
 Rel(tgapp, tgapi, "Messages", "MTProto")
@@ -37,7 +37,7 @@ Rel(tunnel, backend, "Forwards requests", "HTTP, localhost:3000")
 Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
 Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
 Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
-Rel(backend, jokeapi, "GET /joke/{category}", "HTTPS")
+Rel(backend, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

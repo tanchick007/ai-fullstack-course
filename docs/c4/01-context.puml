@@ -5,19 +5,19 @@ title System Context: Telegram Bot
 
 Person(user, "Telegram user", "Writes to the bot in a private chat or in a group where the bot is a member.")
 
-System(bot, "Telegram Bot", "Converts currencies and shows the current weather. /start: greeting by name with examples; /convert <amount> <from> <to>: amount, rate and rate date; /weather <city>: current weather in Russian; any other message: 'Рад буду помочь, выбери команду' with the list of /convert and /weather. All replies are in Russian (/joke, kept for future use, in English).")
+System(bot, "Telegram Bot", "Converts currencies, shows the current weather and tells jokes. /start: greeting by name with examples; /convert <amount> <from> <to>: amount, rate and rate date; /weather <city>: current weather in Russian; /joke [category]: a random safe joke, from any category or the given one; any other message: 'Рад буду помочь, выбери команду' with the list of /convert, /weather and /joke. All replies are in Russian; the joke text itself is sent as is, in English.")
 
 System_Ext(telegram, "Telegram Platform", "Telegram messenger and Bot API (api.telegram.org). Delivers updates to bots and sends their messages to users.")
 System_Ext(frankfurter, "Frankfurter", "Free exchange-rate service (api.frankfurter.dev). No API key.")
 System_Ext(weather, "WeatherAPI.com", "Weather data service (api.weatherapi.com). Personal API key, free plan with a monthly request limit.")
-System_Ext(jokeapi, "JokeAPI", "Free joke service (v2.jokeapi.dev). No API key.")
+System_Ext(jokeapi, "JokeAPI", "Free joke service (v2.jokeapi.dev). No API key. Safe mode filters out jokes unsuitable for a wide audience.")
 
 Rel(user, telegram, "Sends commands, text, stickers; reads replies", "Telegram app")
 Rel(telegram, bot, "Delivers updates", "HTTPS POST /telegram/webhook + secret header")
 Rel(bot, telegram, "Registers webhook, sends replies", "HTTPS, Bot API JSON")
 Rel(bot, frankfurter, "Gets the rate between two currencies for /convert", "HTTPS, JSON")
 Rel(bot, weather, "Gets the current weather for /weather", "HTTPS, JSON, API key")
-Rel(bot, jokeapi, "Gets a random joke for /joke", "HTTPS, JSON")
+Rel(bot, jokeapi, "Gets a random safe joke (any or given category) for /joke", "HTTPS, JSON, safe mode")
 
 SHOW_LEGEND()
 @enduml

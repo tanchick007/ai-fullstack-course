@@ -12,15 +12,16 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Component(entry, "Entry point", "src/index.mjs, @hono/node-server serve()", "Starts the HTTP server on PORT and calls setWebhook with PUBLIC_URL on startup.")
 
     Boundary(presentation, "src/presentation/") {
-        Component(app, "telegramWebhook", "src/presentation/telegram-webhook.mjs, Hono", "app: root Hono app. Mounts the router under /telegram, returns 404 JSON for unknown paths.")
-        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token, 401 if invalid. Ignores updates without a new message. Takes the first word (case-insensitive, /cmd@Bot suffix and extra spaces allowed), parses the command text into the use case's named input (/convert text → { amount, from, to }) and dispatches to a use case without awaiting it, then returns 200.")
+        Component(app, "telegramWebhook", "src/presentation/telegram-webhook.mjs, Hono", "app: root Hono app. Mounts the Telegram router under /telegram and the health router under /health, returns 404 JSON for unknown paths.")
+        Component(health, "healthRouter", "src/presentation/health-router.mjs, Hono sub-app", "GET /health: 200 {status: ok}, 405 for other methods. No secret, no use case, no external calls: only shows that the process is up.")
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token, 401 if invalid. Ignores updates without a new message. Takes the first word (case-insensitive, /cmd@Bot suffix and extra spaces allowed), parses the command text into the use case's named input (/convert text → { amount, from, to }, /joke text → { category }) and dispatches to a use case without awaiting it, then returns 200.")
 
         Boundary(presenters, "Presenters: reply strings only (data in, string out; no decisions, no sending). Called directly by use cases for now: a temporary upward dependency, to be inverted via output ports") {
-            Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert and /weather.")
+            Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert, /weather and /joke.")
             Component(convertPresenter, "convertCurrencyPresenter", "src/presentation/convert-currency-presenter.mjs", "success(amount, rate data): ≤ 4 decimals, thousands separators, rate and its date; invalid(); unknownCurrency(from, to); unavailable().")
             Component(weatherPresenter, "weatherPresenter", "src/presentation/weather-presenter.mjs", "success(weather data): 3 lines in Russian; missingCity(); cityNotFound(city); unavailable().")
-            Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert and /weather.")
-            Component(jokePresenter, "jokeCommandPresenter", "src/presentation/joke-command-presenter.mjs", "joke(joke object); unknownCategory(requested, categories); noJoke(category); unavailable(). In English.")
+            Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert, /weather and /joke (no /start).")
+            Component(jokePresenter, "jokeCommandPresenter", "src/presentation/joke-command-presenter.mjs", "joke(joke object): 😄 + text, or setup, empty line, delivery (joke text as is, in English); invalid(); noJokes(category); unavailable(). In Russian.")
         }
     }
 
@@ -29,33 +30,34 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
         Component(convertUc, "convertCurrencyUseCase", "src/application/convert-currency-use-case.mjs", "Use case uc-convert-currency. execute(update, { amount, from, to }): validates the fields by business rules, gets the rate, decides which reply to send.")
         Component(weatherUc, "weatherUseCase", "src/application/weather-use-case.mjs", "Use case uc-weather. execute(update, city): no city → hint; otherwise gets the weather and decides which reply to send (weather / city not found / unavailable).")
         Component(defaultUc, "defaultReplyUseCase", "src/application/default-reply-use-case.mjs", "Use case uc-default-reply. Any other message (text, unknown command, sticker, photo): sends the list of commands.")
-        Component(jokeUc, "jokeCommandUseCase", "src/application/joke-command-use-case.mjs", "/joke [category]: kept for future use, not in the specs. Checks the category (none → Any), filters out offensive flags, decides which reply to send.")
+        Component(jokeUc, "jokeCommandUseCase", "src/application/joke-command-use-case.mjs", "Use case uc-joke. execute(update, { category }): extra words → format hint; no category → Any; not Latin letters → no jokes; gets a safe joke and decides which reply to send (joke / no jokes in the category / unavailable).")
     }
 
     Boundary(adapters, "src/adapters/: every use case sends its replies via telegramApiClient (arrows omitted here)") {
         Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs, fetch", "setWebhook(url), sendMessage(chatId, text).")
         Component(frankfurterClient, "frankfurterApiClient", "src/adapters/frankfurter-api-client.mjs, fetch", "getRate(from, to): raw { date, base, quote, rate }, null for an unknown currency (HTTP 422). Throws on other errors and non-JSON responses. No API key. Builds no user-facing text.")
         Component(weatherClient, "weatherApiClient", "src/adapters/weather-api-client.mjs, fetch", "getCurrentWeather(city): raw current.json data in Russian (lang=ru), null if the city is not found (code 1006), throws on other errors and non-JSON responses. Builds no user-facing text.")
-        Component(jokeClient, "jokeApiClient", "src/adapters/joke-api-client.mjs, fetch", "getJoke(category, blacklistFlags): raw joke object, null if no joke matches. No API key.")
+        Component(jokeClient, "jokeApiClient", "src/adapters/joke-api-client.mjs, fetch", "getJoke(category): GET /joke/{category}?safe-mode; raw single / twopart joke, null if no joke matches (code 106: unknown category or no safe jokes). Throws on other errors, non-JSON and unexpected responses. No API key.")
     }
 }
 
 Rel(telegram, entry, "Delivers updates: POST /telegram/webhook", "HTTPS, X-Telegram-Bot-Api-Secret-Token")
 Rel(entry, app, "Passes requests to", "telegramWebhook.app.fetch")
 Rel(app, router, "Mounts routes at /telegram", "app.route()")
+Rel(app, health, "Mounts routes at /health", "app.route()")
 Rel(router, start, "execute(update)", "/start")
 Rel(router, convertUc, "execute(update, { amount, from, to })", "/convert")
 Rel(router, weatherUc, "execute(update, city)", "/weather")
-Rel(router, jokeUc, "execute(update, category)", "/joke")
+Rel(router, jokeUc, "execute(update, { category })", "/joke")
 Rel(router, defaultUc, "execute(update)", "everything else")
 Rel(convertUc, frankfurterClient, "getRate(from, to)", "function call")
 Rel(weatherUc, weatherClient, "getCurrentWeather(city)", "function call")
-Rel(jokeUc, jokeClient, "getJoke(category, blacklistFlags)", "function call")
+Rel(jokeUc, jokeClient, "getJoke(category)", "function call")
 Rel(entry, client, "setWebhook(url) on startup", "function call")
 Rel(client, telegram, "setWebhook, sendMessage", "HTTPS, JSON")
 Rel(frankfurterClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS, JSON")
 Rel(weatherClient, weather, "GET /v1/current.json?key=...&q=<city>&lang=ru", "HTTPS, JSON")
-Rel(jokeClient, jokeapi, "GET /joke/{category}", "HTTPS, JSON")
+Rel(jokeClient, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 
 SHOW_LEGEND()
 @enduml

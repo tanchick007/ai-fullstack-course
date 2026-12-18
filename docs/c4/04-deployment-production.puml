@@ -12,6 +12,7 @@ Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
 }
 
 Deployment_Node(render, "Render.com", "Managed PaaS") {
+    Container(renderproxy, "Render load balancer", "Render platform", "Terminates TLS, routes traffic to the service, runs the health check (healthCheckPath: /health) and switches traffic to a new deploy only after it answers 200.")
     Deployment_Node(service, "Web service telegram-bot", "free plan, Node.js 24 runtime", "https:~//telegram-bot.onrender.com. Free plan: sleeps after 15 min without requests; the first update then waits ~1 min and Telegram retries.") {
         Deployment_Node(node, "Node.js process", "npm start") {
             Container(backend, "Bot backend", "Hono, @hono/node-server", "Listens on the PORT Render assigns. On startup checks its settings and calls setWebhook with its public URL.")
@@ -22,15 +23,16 @@ Deployment_Node(render, "Render.com", "Managed PaaS") {
 Deployment_Node(ext, "Third-party APIs", "Public internet") {
     Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
     Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key, free plan with a monthly limit.")
-    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes; no API key.")
+    Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes in English; safe mode; no API key.")
 }
 
 Rel(tgapp, tgapi, "Messages", "MTProto")
 Rel(tgapi, backend, "Delivers updates", "HTTPS POST /telegram/webhook (TLS terminated by Render)")
+Rel(renderproxy, backend, "Health check: GET /health → 200 {status: ok}", "HTTP, PORT")
 Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
 Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
 Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
-Rel(backend, jokeapi, "GET /joke/{category}", "HTTPS")
+Rel(backend, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

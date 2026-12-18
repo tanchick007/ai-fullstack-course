@@ -1,32 +1,32 @@
 @startuml 03-component-joke
 !include <C4/C4_Component>
 
-title Component view: /joke (kept for future use; not in docs/specs or docs/use-cases)
+title Component view: /joke (docs/specs/03-joke.md, docs/use-cases/user/uc-joke.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev")
 
 Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Boundary(presentation, "src/presentation/") {
-        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /joke; the text after the command is the category.")
-        Component(jokePresenter, "jokeCommandPresenter", "src/presentation/joke-command-presenter.mjs", "joke(joke object); unknownCategory(requested, categories); noJoke(category); unavailable(). In English. Data in, string out.")
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /joke (any case, /joke@BotName allowed). Parses the text after the command: no words → { category: '' }, one word → { category }, more words → {} (invalid format).")
+        Component(jokePresenter, "jokeCommandPresenter", "src/presentation/joke-command-presenter.mjs", "joke(joke object): '😄 ' + text (single) or setup, empty line, delivery (twopart); the joke text as is, in English. invalid() and noJokes(category) with the format hint; unavailable(). In Russian. Data in, string out.")
     }
 
     Boundary(application, "src/application/") {
-        Component(jokeUc, "jokeCommandUseCase", "src/application/joke-command-use-case.mjs", "execute(update, category): checks the category (none → Any), filters out offensive flags, decides which reply to send: joke / unknown category / no joke / unavailable.")
+        Component(jokeUc, "jokeCommandUseCase", "src/application/joke-command-use-case.mjs", "execute(update, { category }): no category string → invalid format; empty → Any; not Latin letters only (.., a,b) → no jokes, without asking JokeAPI. Gets a safe joke and decides which reply to send: joke / invalid / no jokes in the category / unavailable (any error, timeout or unexpected response).")
     }
 
     Boundary(adapters, "src/adapters/") {
-        Component(jokeClient, "jokeApiClient", "src/adapters/joke-api-client.mjs", "getJoke(category, blacklistFlags): raw joke object; null if no joke matches; throws on other errors.")
+        Component(jokeClient, "jokeApiClient", "src/adapters/joke-api-client.mjs, fetch, timeout 5 s", "getJoke(category): raw single / twopart joke object; null for error code 106 (unknown category or no safe jokes in it, HTTP 400); throws on other errors, non-JSON and unexpected responses. No API key.")
         Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
     }
 }
 
-Rel(router, jokeUc, "execute(update, category)", "function call, not awaited")
+Rel(router, jokeUc, "execute(update, { category })", "function call, not awaited")
 Rel_U(jokeUc, jokePresenter, "reply text", "function call (temporary)")
-Rel(jokeUc, jokeClient, "getJoke(category, blacklistFlags)", "function call")
+Rel(jokeUc, jokeClient, "getJoke(category)", "function call")
 Rel(jokeUc, client, "sendMessage(chatId, text)", "function call")
-Rel(jokeClient, jokeapi, "GET /joke/{category}", "HTTPS, JSON")
+Rel(jokeClient, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 Rel(client, telegram, "sendMessage", "HTTPS, JSON")
 
 SHOW_LEGEND()
