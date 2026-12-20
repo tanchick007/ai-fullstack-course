@@ -8,7 +8,7 @@ Deployment_Node(phone, "User's device", "iOS / Android / Desktop") {
 }
 
 Deployment_Node(tgdc, "Telegram data centers", "Telegram infrastructure") {
-    Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage.")
+    Container(tgapi, "Telegram Bot API", "api.telegram.org", "Stores the webhook URL + secret, delivers updates, accepts sendMessage and sendPhoto (downloads the photo by URL).")
 }
 
 Deployment_Node(cfedge, "Cloudflare edge", "Cloudflare global network") {
@@ -28,16 +28,19 @@ Deployment_Node(ext, "Third-party APIs", "Public internet") {
     Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
     Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key.")
     Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes in English; safe mode; no API key.")
+    Container(dogapi, "Dog CEO API", "dog.ceo/api, images.dog.ceo", "Random dog photo URLs and the pictures themselves; no API key.")
 }
 
 Rel(tgapp, tgapi, "Messages", "MTProto")
 Rel(tgapi, cfpublic, "Delivers updates", "HTTPS POST /telegram/webhook")
 Rel(tunnel, cfpublic, "Opens outbound tunnel", "QUIC / HTTP2")
 Rel(tunnel, backend, "Forwards requests", "HTTP, localhost:3000")
-Rel(backend, tgapi, "setWebhook, sendMessage", "HTTPS")
+Rel(backend, tgapi, "setWebhook, sendMessage, sendPhoto", "HTTPS")
 Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
 Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
 Rel(backend, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS")
+Rel(backend, dogapi, "GET /breeds/image/random", "HTTPS")
+Rel(tgapi, dogapi, "Downloads the photo for sendPhoto", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

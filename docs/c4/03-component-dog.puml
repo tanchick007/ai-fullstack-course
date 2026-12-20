@@ -1,0 +1,34 @@
+@startuml 03-component-dog
+!include <C4/C4_Component>
+
+title Component view: /dog (docs/specs/04-dog.md, docs/use-cases/user/uc-dog.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(dogceo, "Dog CEO", "dog.ceo/api, images.dog.ceo")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /dog (any case, /dog@BotName allowed). Words after the command are ignored: the use case gets no input.")
+        Component(dogPresenter, "dogPresenter", "src/presentation/dog-presenter.mjs", "Failure texts only, the photo itself needs no text: unavailable() → '⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.'; sendFailed() → '⚠️ Не получилось отправить фото, попробуй ещё раз.' Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(dogUc, "dogUseCase", "src/application/dog-use-case.mjs", "execute(update): gets a random photo URL; any failure (error, timeout, unexpected response) → unavailable text. Then sends the URL as a photo without a caption; any sendPhoto failure (Telegram rejected it, network error, timeout) → send-failed text.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(dogClient, "dogApiClient", "src/adapters/dog-api-client.mjs, fetch, timeout 5 s", "getRandomImageUrl(): the photo URL from message when status is success; throws on other responses, non-JSON and a message that is not an https URL. No API key.")
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs, fetch, timeout 10 s", "sendPhoto(chatId, photoUrl): throws if Telegram answers ok: false (e.g. it could not download the picture), on a network error, a timeout and a non-JSON answer; the error never contains the token. sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, dogUc, "execute(update)", "function call, not awaited")
+Rel_U(dogUc, dogPresenter, "failure text", "function call (temporary)")
+Rel(dogUc, dogClient, "getRandomImageUrl()", "function call")
+Rel(dogUc, client, "sendPhoto(chatId, photoUrl); sendMessage(chatId, text) on failure", "function call")
+Rel(dogClient, dogceo, "GET /breeds/image/random", "HTTPS, JSON")
+Rel(client, telegram, "sendPhoto (photo by URL), sendMessage", "HTTPS, JSON")
+Rel(telegram, dogceo, "Downloads the photo by URL", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
