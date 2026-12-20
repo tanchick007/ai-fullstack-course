@@ -7,6 +7,7 @@ export const defaultReplyPresenter = {
             '/convert <сумма> <из валюты> <в валюту> — конвертация, например /convert 100 USD EUR',
             '/weather <город> — погода сейчас, например /weather Минск',
             '/joke [категория] — шутка, например /joke programming',
+            '/dog — случайное фото собаки',
         ].join('\n');
     },
 };

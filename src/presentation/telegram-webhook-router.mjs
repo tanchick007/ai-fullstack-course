@@ -6,6 +6,7 @@ import { convertCurrencyUseCase } from '../application/convert-currency-use-case
 import { weatherUseCase } from '../application/weather-use-case.mjs';
 import { defaultReplyUseCase } from '../application/default-reply-use-case.mjs';
 import { jokeCommandUseCase } from '../application/joke-command-use-case.mjs';
+import { dogUseCase } from '../application/dog-use-case.mjs';
 
 export const telegramWebhookRouter = {
     // Hono sub-app, mounted under /telegram by telegramWebhook.
@@ -66,6 +67,7 @@ export const telegramWebhookRouter = {
         else if (command === '/convert') run = convertCurrencyUseCase.execute(update, this.parseConvertArgs(args));
         else if (command === '/weather') run = weatherUseCase.execute(update, args);
         else if (command === '/joke') run = jokeCommandUseCase.execute(update, this.parseJokeArgs(args));
+        else if (command === '/dog') run = dogUseCase.execute(update);
         else run = defaultReplyUseCase.execute(update);
 
         run.catch((err) => console.error(`Failed to handle ${command ?? 'message'}:`, err));

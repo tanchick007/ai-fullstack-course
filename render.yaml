@@ -23,3 +23,5 @@ services:
         sync: false
       - key: JOKE_API_URL
         value: https://v2.jokeapi.dev
+      - key: DOG_API_URL
+        value: https://dog.ceo/api

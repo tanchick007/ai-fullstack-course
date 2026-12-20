@@ -5,6 +5,7 @@ export const config = {
     weatherApiKey: process.env.WEATHER_API_KEY,
     publicUrl: process.env.PUBLIC_URL,
     jokeApiUrl: process.env.JOKE_API_URL,
+    dogApiUrl: process.env.DOG_API_URL,
 
     // Checks every value property of this object (methods are skipped), so a new setting is checked
     // as soon as it is added above. Throws naming the empty settings (never their values).
