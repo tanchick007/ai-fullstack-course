@@ -8,6 +8,7 @@ export const defaultReplyPresenter = {
             '/weather <город> — погода сейчас, например /weather Минск',
             '/joke [категория] — шутка, например /joke programming',
             '/dog — случайное фото собаки',
+            '/advice [слово] — совет, например /advice love',
         ].join('\n');
     },
 };

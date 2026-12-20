@@ -25,3 +25,5 @@ services:
         value: https://v2.jokeapi.dev
       - key: DOG_API_URL
         value: https://dog.ceo/api
+      - key: ADVICE_API_URL
+        value: https://api.adviceslip.com

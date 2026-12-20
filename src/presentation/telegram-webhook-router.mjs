@@ -7,6 +7,7 @@ import { weatherUseCase } from '../application/weather-use-case.mjs';
 import { defaultReplyUseCase } from '../application/default-reply-use-case.mjs';
 import { jokeCommandUseCase } from '../application/joke-command-use-case.mjs';
 import { dogUseCase } from '../application/dog-use-case.mjs';
+import { adviceUseCase } from '../application/advice-use-case.mjs';
 
 export const telegramWebhookRouter = {
     // Hono sub-app, mounted under /telegram by telegramWebhook.
@@ -57,6 +58,13 @@ export const telegramWebhookRouter = {
         return { category: parts[0] ?? '' };
     },
 
+    // `/advice` takes at most one word: none → { word: '' }, one → { word }, more → {} (invalid format).
+    parseAdviceArgs(args) {
+        const parts = args.split(/\s+/).filter(Boolean);
+        if (parts.length > 1) return {};
+        return { word: parts[0] ?? '' };
+    },
+
     dispatch(update) {
         const message = update?.message;
         if (!message?.chat) return;
@@ -68,6 +76,7 @@ export const telegramWebhookRouter = {
         else if (command === '/weather') run = weatherUseCase.execute(update, args);
         else if (command === '/joke') run = jokeCommandUseCase.execute(update, this.parseJokeArgs(args));
         else if (command === '/dog') run = dogUseCase.execute(update);
+        else if (command === '/advice') run = adviceUseCase.execute(update, this.parseAdviceArgs(args));
         else run = defaultReplyUseCase.execute(update);
 
         run.catch((err) => console.error(`Failed to handle ${command ?? 'message'}:`, err));

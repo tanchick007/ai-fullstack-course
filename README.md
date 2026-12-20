@@ -1,6 +1,6 @@
 # Telegram bot
 
-A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, converts currencies, shows the current weather, tells jokes and sends dog photos; on any other message it suggests the available commands.
+A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages over a webhook, converts currencies, shows the current weather, tells jokes, sends dog photos and gives advice; on any other message it suggests the available commands.
 
 > **Project direction:** this bot is the starting point for a Telegram interface to a CRM system. The current commands (currency conversion, weather) exercise the architecture; CRM features will be added on top of it in the same `presentation` → `application` → `adapters` structure.
 
@@ -13,9 +13,10 @@ A Telegram bot on Node.js and [Hono](https://hono.dev). It receives messages ove
 | `/weather <city>` | Current weather in a city: local time, description, temperature, "feels like", wind, humidity | [WeatherAPI.com](https://www.weatherapi.com) (API key required) |
 | `/joke [category]` | A random safe joke (JokeAPI safe mode), from any category or the given one (`/joke programming`, case-insensitive). The joke is sent as is, in English; the other replies are in Russian | [JokeAPI](https://v2.jokeapi.dev) (no key) |
 | `/dog` | A random dog photo as a picture in the chat, no caption; words after the command are ignored | [Dog CEO](https://dog.ceo/dog-api/) (no key) |
-| anything else (text, unknown command, sticker, photo) | "Рад буду помочь, выбери команду" and the list of `/convert`, `/weather`, `/joke` and `/dog` | — |
+| `/advice [word]` | A random piece of advice; with an English word, a random one of the pieces of advice containing it (`/advice love`, case-insensitive). The advice is sent as is, in English | [Advice Slip](https://api.adviceslip.com) (no key) |
+| anything else (text, unknown command, sticker, photo) | "Рад буду помочь, выбери команду" and the list of `/convert`, `/weather`, `/joke`, `/dog` and `/advice` | — |
 
-Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`, `/weather New York`, `/joke`, `/joke programming`, `/dog`.
+Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`, `/weather New York`, `/joke`, `/joke programming`, `/dog`, `/advice`, `/advice love`.
 
 Commands are case-insensitive and accept the bot-name suffix in groups (`/convert@MyBot 100 USD EUR`); extra spaces are ignored. Edited messages get no reply. The bot replies in Russian. Requirements: [docs/specs/](docs/specs/); user scenarios: [docs/use-cases/](docs/use-cases/).
 
@@ -27,7 +28,7 @@ Commands are case-insensitive and accept the bot-name suffix in groups (`/conver
    npm install
    ```
 
-2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/); `JOKE_API_URL` and `DOG_API_URL` (service addresses) are already filled in. `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
+2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/); `JOKE_API_URL`, `DOG_API_URL` and `ADVICE_API_URL` (service addresses) are already filled in. `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
 
    ```bash
    cp .env.example .env
@@ -71,6 +72,7 @@ src/
     weather-presenter.mjs           reply texts for /weather
     joke-command-presenter.mjs      reply texts for /joke
     dog-presenter.mjs               failure texts for /dog
+    advice-presenter.mjs            reply texts for /advice
     default-reply-presenter.mjs     the list of commands
   application/
     start-greeting-use-case.mjs     /start: sends the greeting by name
@@ -78,6 +80,7 @@ src/
     weather-use-case.mjs            /weather: which reply to send
     joke-command-use-case.mjs       /joke: category check, which reply to send
     dog-use-case.mjs                /dog: gets a photo URL, sends the photo or a failure text
+    advice-use-case.mjs             /advice: random or by word (random among found), which reply to send
     default-reply-use-case.mjs      everything else: sends the list of commands
   adapters/
     telegram-api-client.mjs         Telegram Bot API: sendMessage, sendPhoto, setWebhook
@@ -85,6 +88,7 @@ src/
     weather-api-client.mjs          WeatherAPI: raw weather data (lang=ru)
     joke-api-client.mjs             JokeAPI: raw safe joke object
     dog-api-client.mjs              Dog CEO: URL of a random dog photo
+    advice-api-client.mjs           Advice Slip: raw random slip or slips found by word
 docs/
   specs/                            requirements (in Russian)
   use-cases/                        user scenarios (PlantUML)
@@ -119,7 +123,7 @@ C4 diagrams in [`docs/c4/`](docs/c4/):
 - `01-context.puml`: the bot, its users and external systems
 - `02-container.puml`: the bot backend in production (Render.com) and the external services it calls
 - `03-component.puml`: overview of all objects by layer; repeated calls (sending replies, taking texts from presenters) are described in notes instead of drawn
-- `03-component-<use case>.puml` (`convert-currency`, `weather`, `start-greeting`, `default-reply`, `joke`, `dog`): the objects one use case touches, with all its calls
+- `03-component-<use case>.puml` (`convert-currency`, `weather`, `start-greeting`, `default-reply`, `joke`, `dog`, `advice`): the objects one use case touches, with all its calls
 - `04-deployment-local.puml`: local development through a Cloudflare quick tunnel
 - `04-deployment-production.puml`: production on Render.com (`render.yaml` Blueprint)
 
