@@ -20,6 +20,33 @@ Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`
 
 Commands are case-insensitive and accept the bot-name suffix in groups (`/convert@MyBot 100 USD EUR`); extra spaces are ignored. Edited messages get no reply. The bot replies in Russian. Requirements: [docs/specs/](docs/specs/); user scenarios: [docs/use-cases/](docs/use-cases/).
 
+## Manual check
+
+Send these messages to the bot (in a group, `/joke@<bot name> programming` works the same way). The service-failure rows need a wrong address for that service, e.g. `JOKE_API_URL=https://wrong.invalid` in `.env.local` locally or in the service's environment on Render; restore it afterwards.
+
+| # | Scenario | Message | Expected reply |
+|---|---|---|---|
+| 1 | Greeting | `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и давать советы.` and the examples `/convert 100 USD EUR`, `/weather Минск`, `/joke programming`, `/dog`, `/advice love` |
+| 2 | Any other message | `привет` | `Рад буду помочь, выбери команду:` and the lines for `/convert`, `/weather`, `/joke`, `/dog`, `/advice` (no `/start`) |
+| 3 | Random joke | `/joke` | `😄 ` and a joke in English: one-part as a single text, two-part as setup, an empty line, delivery |
+| 4 | Joke from a category | `/joke programming` (also `/joke PROGRAMMING`) | `😄 ` and a joke from Programming |
+| 5 | Unknown category | `/joke foo` | `❌ Не нашёл шуток в категории «foo».` + `Формат: /joke или /joke <категория>` / `Например: /joke programming` |
+| 6 | No safe jokes in the category | `/joke dark` | `❌ Не нашёл шуток в категории «dark».` + format hint |
+| 7 | Extra words | `/joke programming please` | `🤔 Не понял запрос.` + format hint |
+| 8 | JokeAPI unavailable (wrong `JOKE_API_URL`) | `/joke` | `⚠️ Сервис шуток сейчас недоступен, попробуй позже.`; other commands keep working |
+| 9 | Dog photo | `/dog` (twice) | A photo in the chat, not a link, no caption; usually a different one each time |
+| 10 | Words after `/dog` | `/dog пожалуйста` | A photo, the extra word is ignored |
+| 11 | Dog CEO unavailable (wrong `DOG_API_URL`) | `/dog` | `⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.`; other commands keep working |
+| 12 | Random advice | `/advice` | `💡 ` and a piece of advice in English |
+| 13 | Advice by word | `/advice love` (several times, > 2 s apart) | `💡 ` and advice containing "love"; not always the same one |
+| 14 | No advice for the word | `/advice qwerty`, `/advice любовь` | `❌ Не нашёл советов по слову «qwerty».` + `Формат: /advice или /advice <слово на английском>` / `Например: /advice love` |
+| 15 | Extra words | `/advice love please` | `🤔 Не понял запрос.` + format hint |
+| 16 | Advice Slip unavailable (wrong `ADVICE_API_URL`) | `/advice` | `⚠️ Сервис советов сейчас недоступен, попробуй позже.`; other commands keep working |
+| 17 | Existing commands | `/convert 100 USD EUR`, `/weather Минск` | The rate and the weather, as before |
+| 18 | Health check | `curl https://<service>/health` | `200` and `{"status":"ok"}` |
+
+The reply "⚠️ Не получилось отправить фото, попробуй ещё раз." (Telegram could not send the photo) is not reproducible by hand without changing the code; it is covered by the `/dog` spec and `docs/use-cases/uc-dog.puml`.
+
 ## Setup and running
 
 1. Install dependencies:
