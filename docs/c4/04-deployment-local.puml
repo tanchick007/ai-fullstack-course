@@ -28,6 +28,7 @@ Deployment_Node(ext, "Third-party APIs", "Public internet") {
     Container(frankfurterapi, "Frankfurter API", "api.frankfurter.dev/v2", "Exchange rates; no API key.")
     Container(weatherapi, "WeatherAPI", "api.weatherapi.com/v1", "Current weather; personal API key.")
     Container(jokeapi, "JokeAPI", "v2.jokeapi.dev", "Jokes in English; safe mode; no API key.")
+    Container(adviceapi, "Advice Slip API", "api.adviceslip.com", "Advice in English; the random slip is cached for 2 s; no API key.")
     Container(dogapi, "Dog CEO API", "dog.ceo/api, images.dog.ceo", "Random dog photo URLs and the pictures themselves; no API key.")
 }
 
@@ -39,6 +40,7 @@ Rel(backend, tgapi, "setWebhook, sendMessage, sendPhoto", "HTTPS")
 Rel(backend, frankfurterapi, "GET /v2/rate/{from}/{to}", "HTTPS")
 Rel(backend, weatherapi, "GET current.json?lang=ru", "HTTPS")
 Rel(backend, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS")
+Rel(backend, adviceapi, "GET /advice, GET /advice/search/{word}", "HTTPS")
 Rel(backend, dogapi, "GET /breeds/image/random", "HTTPS")
 Rel(tgapi, dogapi, "Downloads the photo for sendPhoto", "HTTPS")
 

@@ -10,9 +10,9 @@ user -> system : Отправляет команду /start
 activate system
 
 alt В профиле Telegram указано имя
-    system --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+    system --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и давать советы.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog\n/advice love"
 else Имени в профиле нет
-    system --> user : "👋 Привет! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+    system --> user : "👋 Привет! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и давать советы.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog\n/advice love"
 end
 
 deactivate system

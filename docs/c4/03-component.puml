@@ -8,6 +8,7 @@ System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
 System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev")
 System_Ext(dogceo, "Dog CEO", "dog.ceo/api, images.dog.ceo")
+System_Ext(adviceslip, "Advice Slip", "api.adviceslip.com")
 
 Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Component(entry, "Entry point", "src/index.mjs, @hono/node-server serve()", "Starts the HTTP server on PORT and calls setWebhook with PUBLIC_URL on startup.")
@@ -15,15 +16,16 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
     Boundary(presentation, "src/presentation/") {
         Component(app, "telegramWebhook", "src/presentation/telegram-webhook.mjs, Hono", "app: root Hono app. Mounts the Telegram router under /telegram and the health router under /health, returns 404 JSON for unknown paths.")
         Component(health, "healthRouter", "src/presentation/health-router.mjs, Hono sub-app", "GET /health: 200 {status: ok}, 405 for other methods. No secret, no use case, no external calls: only shows that the process is up.")
-        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token, 401 if invalid. Ignores updates without a new message. Takes the first word (case-insensitive, /cmd@Bot suffix and extra spaces allowed), parses the command text into the use case's named input (/convert text → { amount, from, to }, /joke text → { category }) and dispatches to a use case without awaiting it, then returns 200.")
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs, Hono sub-app", "POST /webhook: validates X-Telegram-Bot-Api-Secret-Token, 401 if invalid. Ignores updates without a new message. Takes the first word (case-insensitive, /cmd@Bot suffix and extra spaces allowed), parses the command text into the use case's named input (/convert text → { amount, from, to }, /joke text → { category }, /advice text → { word }) and dispatches to a use case without awaiting it, then returns 200.")
 
         Boundary(presenters, "Presenters: reply strings only (data in, string out; no decisions, no sending). Called directly by use cases for now: a temporary upward dependency, to be inverted via output ports") {
-            Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert, /weather, /joke and /dog.")
+            Component(startPresenter, "startGreetingPresenter", "src/presentation/start-greeting-presenter.mjs", "greeting(firstName): with or without the name, examples of /convert, /weather, /joke, /dog and /advice.")
             Component(convertPresenter, "convertCurrencyPresenter", "src/presentation/convert-currency-presenter.mjs", "success(amount, rate data): ≤ 4 decimals, thousands separators, rate and its date; invalid(); unknownCurrency(from, to); unavailable().")
             Component(weatherPresenter, "weatherPresenter", "src/presentation/weather-presenter.mjs", "success(weather data): 3 lines in Russian; missingCity(); cityNotFound(city); unavailable().")
-            Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert, /weather, /joke and /dog (no /start).")
+            Component(defaultPresenter, "defaultReplyPresenter", "src/presentation/default-reply-presenter.mjs", "commandList(): 'Рад буду помочь, выбери команду' with /convert, /weather, /joke, /dog and /advice (no /start).")
             Component(jokePresenter, "jokeCommandPresenter", "src/presentation/joke-command-presenter.mjs", "joke(joke object): 😄 + text, or setup, empty line, delivery (joke text as is, in English); invalid(); noJokes(category); unavailable(). In Russian.")
             Component(dogPresenter, "dogPresenter", "src/presentation/dog-presenter.mjs", "Failure texts only (the photo needs no text): unavailable(); sendFailed().")
+            Component(advicePresenter, "advicePresenter", "src/presentation/advice-presenter.mjs", "advice(text): 💡 + the advice as is, in English; invalid(); noAdvice(word); unavailable(). In Russian.")
         }
     }
 
@@ -34,6 +36,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
         Component(defaultUc, "defaultReplyUseCase", "src/application/default-reply-use-case.mjs", "Use case uc-default-reply. Any other message (text, unknown command, sticker, photo): sends the list of commands.")
         Component(jokeUc, "jokeCommandUseCase", "src/application/joke-command-use-case.mjs", "Use case uc-joke. execute(update, { category }): extra words → format hint; no category → Any; not Latin letters → no jokes; gets a safe joke and decides which reply to send (joke / no jokes in the category / unavailable).")
         Component(dogUc, "dogUseCase", "src/application/dog-use-case.mjs", "Use case uc-dog. execute(update): gets a random photo URL and sends it as a photo; photo service failure → unavailable text; sendPhoto failure (rejected, network, timeout) → send-failed text.")
+        Component(adviceUc, "adviceUseCase", "src/application/advice-use-case.mjs", "Use case uc-advice. execute(update, { word }): extra words → format hint; no word → a random slip; not Latin letters → no advice; otherwise searches and picks one of the found slips at random (none → no advice); unavailable on any service failure.")
     }
 
     Boundary(adapters, "src/adapters/: every use case sends its replies via telegramApiClient (arrows omitted here)") {
@@ -42,6 +45,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
         Component(weatherClient, "weatherApiClient", "src/adapters/weather-api-client.mjs, fetch", "getCurrentWeather(city): raw current.json data in Russian (lang=ru), null if the city is not found (code 1006), throws on other errors and non-JSON responses. Builds no user-facing text.")
         Component(jokeClient, "jokeApiClient", "src/adapters/joke-api-client.mjs, fetch", "getJoke(category): GET /joke/{category}?safe-mode; raw single / twopart joke, null if no joke matches (code 106: unknown category or no safe jokes). Throws on other errors, non-JSON and unexpected responses. No API key.")
         Component(dogClient, "dogApiClient", "src/adapters/dog-api-client.mjs, fetch", "getRandomImageUrl(): GET /breeds/image/random; the photo URL from message when status is success. Throws on other responses, non-JSON and a message that is not an https URL. No API key.")
+        Component(adviceClient, "adviceApiClient", "src/adapters/advice-api-client.mjs, fetch", "getRandomSlip(): GET /advice, raw slip; search(word): GET /advice/search/{word} (URL-encoded), raw slips, null for message type notice (nothing found). Body parsed as JSON whatever the Content-Type. Throws on type warning / error, non-2xx, non-JSON and missing fields. No API key.")
     }
 }
 
@@ -54,11 +58,13 @@ Rel(router, convertUc, "execute(update, { amount, from, to })", "/convert")
 Rel(router, weatherUc, "execute(update, city)", "/weather")
 Rel(router, jokeUc, "execute(update, { category })", "/joke")
 Rel(router, dogUc, "execute(update)", "/dog (words after it ignored)")
+Rel(router, adviceUc, "execute(update, { word })", "/advice")
 Rel(router, defaultUc, "execute(update)", "everything else")
 Rel(convertUc, frankfurterClient, "getRate(from, to)", "function call")
 Rel(weatherUc, weatherClient, "getCurrentWeather(city)", "function call")
 Rel(jokeUc, jokeClient, "getJoke(category)", "function call")
 Rel(dogUc, dogClient, "getRandomImageUrl()", "function call")
+Rel(adviceUc, adviceClient, "getRandomSlip(), search(word)", "function call")
 Rel(dogUc, client, "sendPhoto(chatId, photoUrl)", "function call")
 Rel(entry, client, "setWebhook(url) on startup", "function call")
 Rel(client, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
@@ -66,6 +72,7 @@ Rel(frankfurterClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS, JSON")
 Rel(weatherClient, weather, "GET /v1/current.json?key=...&q=<city>&lang=ru", "HTTPS, JSON")
 Rel(jokeClient, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 Rel(dogClient, dogceo, "GET /breeds/image/random", "HTTPS, JSON")
+Rel(adviceClient, adviceslip, "GET /advice, GET /advice/search/{word}", "HTTPS, JSON")
 Rel(telegram, dogceo, "Downloads the photo by URL", "HTTPS")
 
 SHOW_LEGEND()

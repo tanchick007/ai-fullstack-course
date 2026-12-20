@@ -1,0 +1,33 @@
+@startuml 03-component-advice
+!include <C4/C4_Component>
+
+title Component view: /advice (docs/specs/05-advice.md, docs/use-cases/uc-advice.puml)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(adviceslip, "Advice Slip", "api.adviceslip.com")
+
+Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
+    Boundary(presentation, "src/presentation/") {
+        Component(router, "telegramWebhookRouter", "src/presentation/telegram-webhook-router.mjs", "Recognizes /advice (any case, /advice@BotName allowed). Parses the text after the command: no words → { word: '' }, one word → { word }, more words → {} (invalid format).")
+        Component(advicePresenter, "advicePresenter", "src/presentation/advice-presenter.mjs", "advice(text): '💡 ' + the advice as is, in English. invalid() and noAdvice(word) with the format hint 'Формат: /advice или /advice <слово на английском>'; unavailable(). In Russian. Data in, string out.")
+    }
+
+    Boundary(application, "src/application/") {
+        Component(adviceUc, "adviceUseCase", "src/application/advice-use-case.mjs", "execute(update, { word }): no word string → invalid format; empty → a random slip; not Latin letters only (любовь, ..) → no advice, without asking the service; otherwise searches (case does not matter) and picks one of the found slips at random, not always the first. No slips → no advice; any failure (error, timeout, unexpected response) → unavailable.")
+    }
+
+    Boundary(adapters, "src/adapters/") {
+        Component(adviceClient, "adviceApiClient", "src/adapters/advice-api-client.mjs, fetch, timeout 5 s", "getRandomSlip(): GET /advice → raw slip { id, advice }. search(word): GET /advice/search/{word} (URL-encoded) → raw slips [{ id, advice, date }], null for message type notice (nothing found). Body parsed as JSON whatever the Content-Type; throws on message type warning / error, non-2xx, non-JSON and missing fields. No API key.")
+        Component(client, "telegramApiClient", "src/adapters/telegram-api-client.mjs", "sendMessage(chatId, text).")
+    }
+}
+
+Rel(router, adviceUc, "execute(update, { word })", "function call, not awaited")
+Rel_U(adviceUc, advicePresenter, "reply text", "function call (temporary)")
+Rel(adviceUc, adviceClient, "getRandomSlip() or search(word)", "function call")
+Rel(adviceUc, client, "sendMessage(chatId, text)", "function call")
+Rel(adviceClient, adviceslip, "GET /advice, GET /advice/search/{word}", "HTTPS, JSON")
+Rel(client, telegram, "sendMessage", "HTTPS, JSON")
+
+SHOW_LEGEND()
+@enduml

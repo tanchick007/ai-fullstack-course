@@ -1,0 +1,49 @@
+@startuml UC_Advice
+title Сценарий — Совет (/advice)
+
+actor "Пользователь" as user
+participant "Бот" as system
+
+== Запрос совета ==
+
+user -> system : Отправляет /advice или /advice <слово>\nнапример /advice love
+activate system
+
+alt Успех: совет найден
+    system --> user : "💡 Never waste an opportunity to tell someone you love them."
+else Лишние слова после ключевого слова (/advice love please)
+    system --> user : "🤔 Не понял запрос.\nФормат: /advice или /advice <слово на английском>\nНапример: /advice love"
+else По слову не найдено ни одного совета\n(/advice qwerty, /advice любовь)
+    system --> user : "❌ Не нашёл советов по слову «qwerty».\nФормат: /advice или /advice <слово на английском>\nНапример: /advice love"
+else Сервис советов отказал: недоступен,\nответил ошибкой или ответом в неожиданном формате
+    system --> user : "⚠️ Сервис советов сейчас недоступен, попробуй позже."
+end
+
+deactivate system
+
+note right of system
+    Без слова — случайный совет из всех.
+    Со словом — совет, в тексте которого
+    это слово встречается; если таких несколько,
+    бот выбирает один случайно, а не всегда первый.
+    Слово — одно, регистр не важен (love, LOVE),
+    команда работает и как /Advice@ИмяБота.
+end note
+
+note right of system
+    Совет приходит как есть, на английском,
+    без перевода. Искать можно только
+    по английским словам: слово на другом языке
+    обычно ничего не находит.
+    Два /advice без слова подряд (в пределах
+    2 секунд) могут дать один и тот же совет.
+end note
+
+== После отказа сервиса советов ==
+
+user -> system : Отправляет другую команду\nнапример /joke
+activate system
+system --> user : Обычный ответ: отказ сервиса советов\nне влияет на остальные команды
+deactivate system
+
+@enduml
