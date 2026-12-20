@@ -1,7 +1,7 @@
 @startuml 03-component-dog
 !include <C4/C4_Component>
 
-title Component view: /dog (docs/specs/04-dog.md, docs/use-cases/user/uc-dog.puml)
+title Component view: /dog (docs/specs/04-dog.md, docs/use-cases/uc-dog.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(dogceo, "Dog CEO", "dog.ceo/api, images.dog.ceo")

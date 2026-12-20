@@ -1,7 +1,7 @@
 @startuml 03-component-default-reply
 !include <C4/C4_Component>
 
-title Component view: default reply (docs/use-cases/user/uc-default-reply.puml)
+title Component view: default reply (docs/use-cases/uc-default-reply.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 

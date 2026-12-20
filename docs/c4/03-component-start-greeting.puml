@@ -1,7 +1,7 @@
 @startuml 03-component-start-greeting
 !include <C4/C4_Component>
 
-title Component view: /start (docs/use-cases/user/uc-start-greeting.puml)
+title Component view: /start (docs/use-cases/uc-start-greeting.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 

@@ -1,7 +1,7 @@
 @startuml 03-component-joke
 !include <C4/C4_Component>
 
-title Component view: /joke (docs/specs/03-joke.md, docs/use-cases/user/uc-joke.puml)
+title Component view: /joke (docs/specs/03-joke.md, docs/use-cases/uc-joke.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(jokeapi, "JokeAPI", "v2.jokeapi.dev")

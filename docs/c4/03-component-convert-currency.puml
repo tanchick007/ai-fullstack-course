@@ -1,7 +1,7 @@
 @startuml 03-component-convert-currency
 !include <C4/C4_Component>
 
-title Component view: /convert (docs/use-cases/user/uc-convert-currency.puml)
+title Component view: /convert (docs/use-cases/uc-convert-currency.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")

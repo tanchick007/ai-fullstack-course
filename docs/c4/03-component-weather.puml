@@ -1,7 +1,7 @@
 @startuml 03-component-weather
 !include <C4/C4_Component>
 
-title Component view: /weather (docs/use-cases/user/uc-weather.puml)
+title Component view: /weather (docs/use-cases/uc-weather.puml)
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
