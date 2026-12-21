@@ -2,7 +2,6 @@ export const frankfurterApiClient = {
     url: 'https://api.frankfurter.dev/v2',
     timeoutMs: 5000,
 
-    // Raw { date, base, quote, rate }; null if Frankfurter does not know a currency (HTTP 422).
     async getRate(from, to) {
         const path = `${encodeURIComponent(from)}/${encodeURIComponent(to)}`;
         const response = await fetch(`${this.url}/rate/${path}`, { signal: AbortSignal.timeout(this.timeoutMs) });

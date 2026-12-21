@@ -4,10 +4,8 @@ import { frankfurterApiClient } from '../adapters/frankfurter-api-client.mjs';
 import { convertCurrencyPresenter } from '../presentation/convert-currency-presenter.mjs';
 
 export const convertCurrencyUseCase = {
-    // Letter codes: ISO 4217 (USD) and the crypto codes Frankfurter supports (BTC, AAVE).
     currencyPattern: /^[A-Z]{3,5}$/,
 
-    // `input` is { amount: number, from: string, to: string }, already parsed by the caller.
     async execute(update, input) {
         const text = await this.decideReply(input);
         await telegramApiClient.sendMessage(update.message.chat.id, text);
@@ -33,8 +31,6 @@ export const convertCurrencyUseCase = {
         return convertCurrencyPresenter.success(amount, data);
     },
 
-    // Business rules: positive finite amount, letter currency codes (case-insensitive).
-    // Returns { amount, from, to } with codes in upper case, or null if the input is invalid.
     validate({ amount, from, to } = {}) {
         if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) return null;
         if (typeof from !== 'string' || typeof to !== 'string') return null;

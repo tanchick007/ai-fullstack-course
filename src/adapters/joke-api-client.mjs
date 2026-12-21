@@ -1,15 +1,11 @@
 import { config } from '../config.mjs';
 
 export const jokeApiClient = {
-    // Base address without a trailing slash, from JOKE_API_URL.
     url: config.jokeApiUrl,
     timeoutMs: 5000,
 
-    // JokeAPI error code for "No matching joke found": an unknown category or no safe jokes in it (HTTP 400).
     noMatchingJokeCode: 106,
 
-    // Returns the raw joke object (type single: joke; twopart: setup, delivery), null if no joke matches.
-    // Throws on any other error, a non-JSON body and a response without the expected fields.
     async getJoke(category) {
         const response = await fetch(`${this.url}/joke/${encodeURIComponent(category)}?safe-mode`, {
             signal: AbortSignal.timeout(this.timeoutMs),

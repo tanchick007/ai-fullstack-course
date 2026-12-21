@@ -4,13 +4,11 @@ import { weatherApiClient } from '../adapters/weather-api-client.mjs';
 import { weatherPresenter } from '../presentation/weather-presenter.mjs';
 
 export const weatherUseCase = {
-    // `city` is the whole text after the command (it may contain several words).
     async execute(update, city) {
         const text = await this.decideReply(city.trim());
         await telegramApiClient.sendMessage(update.message.chat.id, text);
     },
 
-    // Picks the reply for the scenario; the wording comes from weatherPresenter.
     async decideReply(city) {
         if (!city) return weatherPresenter.missingCity();
 

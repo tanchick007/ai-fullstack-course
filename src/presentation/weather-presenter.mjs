@@ -1,11 +1,9 @@
-// Reply strings for /weather. Data in, string out: no decisions, no sending.
 export const weatherPresenter = {
     formatHint: [
         'Формат: /weather <город>',
         'Например: /weather Минск',
     ].join('\n'),
 
-    // `location` and `current` are raw WeatherAPI current.json fields.
     success({ location, current }) {
         return [
             `🌤 ${location.name}, ${location.country} (${location.localtime})`,

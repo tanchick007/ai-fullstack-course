@@ -13,8 +13,6 @@ export const telegramApiClient = {
         });
     },
 
-    // Sends a photo by its URL (Telegram downloads it itself), without a caption.
-    // Throws if Telegram rejects it; the error never contains the bot URL with the token.
     async sendPhoto(chatId, photoUrl) {
         const response = await fetch(`${this.url}/sendPhoto`, {
             method: 'POST',

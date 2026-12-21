@@ -7,8 +7,6 @@ export const weatherApiClient = {
 
     locationNotFoundCode: 1006,
 
-    // Raw current.json data (condition text in Russian); null if the city is not found.
-    // The request URL contains the key: never log it.
     async getCurrentWeather(city) {
         const params = new URLSearchParams({ key: config.weatherApiKey, q: city, lang: this.lang });
         const response = await fetch(`${this.url}/current.json?${params}`, { signal: AbortSignal.timeout(this.timeoutMs) });

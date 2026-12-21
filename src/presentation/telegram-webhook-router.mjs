@@ -51,14 +51,12 @@ export const telegramWebhookRouter = {
         return { amount, from, to };
     },
 
-    // `/joke` takes at most one word: none → { category: '' }, one → { category }, more → {} (invalid format).
     parseJokeArgs(args) {
         const parts = args.split(/\s+/).filter(Boolean);
         if (parts.length > 1) return {};
         return { category: parts[0] ?? '' };
     },
 
-    // `/advice` takes at most one word: none → { word: '' }, one → { word }, more → {} (invalid format).
     parseAdviceArgs(args) {
         const parts = args.split(/\s+/).filter(Boolean);
         if (parts.length > 1) return {};

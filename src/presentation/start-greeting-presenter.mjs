@@ -1,4 +1,3 @@
-// Reply strings for /start. Data in, string out: no decisions, no sending.
 export const startGreetingPresenter = {
     greeting(firstName) {
         return [

@@ -1,5 +1,3 @@
-// Reply strings for /advice (in Russian; the advice itself as Advice Slip returns it, in English).
-// Data in, string out: no decisions, no sending.
 export const advicePresenter = {
     formatHint: [
         'Формат: /advice или /advice <слово на английском>',
