@@ -1,5 +1,6 @@
 @startuml 03-component-weather
 !include <C4/C4_Component>
+AddRelTag("temporary", $textColor="#d62728", $lineColor="#d62728", $lineStyle=DashedLine(), $legendText="temporary: use case → its presenter (to be inverted via output ports)")
 
 title Component view: /weather (docs/use-cases/uc-weather.puml)
 
@@ -23,7 +24,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
 }
 
 Rel(router, weatherUc, "execute(update, city)", "function call, not awaited")
-Rel_U(weatherUc, weatherPresenter, "reply text", "function call (temporary)")
+Rel_U(weatherUc, weatherPresenter, "reply text", "function call (temporary)", $tags="temporary")
 Rel(weatherUc, weatherClient, "getCurrentWeather(city)", "function call")
 Rel(weatherUc, client, "sendMessage(chatId, text)", "function call")
 Rel(weatherClient, weather, "GET /v1/current.json?key=...&q=<city>&lang=ru", "HTTPS, JSON")

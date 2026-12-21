@@ -1,5 +1,6 @@
 @startuml 03-component-dog
 !include <C4/C4_Component>
+AddRelTag("temporary", $textColor="#d62728", $lineColor="#d62728", $lineStyle=DashedLine(), $legendText="temporary: use case → its presenter (to be inverted via output ports)")
 
 title Component view: /dog (docs/specs/04-dog.md, docs/use-cases/uc-dog.puml)
 
@@ -23,7 +24,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
 }
 
 Rel(router, dogUc, "execute(update)", "function call, not awaited")
-Rel_U(dogUc, dogPresenter, "failure text", "function call (temporary)")
+Rel_U(dogUc, dogPresenter, "failure text", "function call (temporary)", $tags="temporary")
 Rel(dogUc, dogClient, "getRandomImageUrl()", "function call")
 Rel(dogUc, client, "sendPhoto(chatId, photoUrl); sendMessage(chatId, text) on failure", "function call")
 Rel(dogClient, dogceo, "GET /breeds/image/random", "HTTPS, JSON")

@@ -1,5 +1,6 @@
 @startuml 03-component-convert-currency
 !include <C4/C4_Component>
+AddRelTag("temporary", $textColor="#d62728", $lineColor="#d62728", $lineStyle=DashedLine(), $legendText="temporary: use case → its presenter (to be inverted via output ports)")
 
 title Component view: /convert (docs/use-cases/uc-convert-currency.puml)
 
@@ -23,7 +24,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
 }
 
 Rel(router, convertUc, "execute(update, { amount, from, to })", "function call, not awaited")
-Rel_U(convertUc, convertPresenter, "reply text", "function call (temporary)")
+Rel_U(convertUc, convertPresenter, "reply text", "function call (temporary)", $tags="temporary")
 Rel(convertUc, frankfurterClient, "getRate(from, to)", "function call")
 Rel(convertUc, client, "sendMessage(chatId, text)", "function call")
 Rel(frankfurterClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS, JSON")

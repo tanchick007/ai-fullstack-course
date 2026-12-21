@@ -1,5 +1,6 @@
 @startuml 03-component-joke
 !include <C4/C4_Component>
+AddRelTag("temporary", $textColor="#d62728", $lineColor="#d62728", $lineStyle=DashedLine(), $legendText="temporary: use case → its presenter (to be inverted via output ports)")
 
 title Component view: /joke (docs/specs/03-joke.md, docs/use-cases/uc-joke.puml)
 
@@ -23,7 +24,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
 }
 
 Rel(router, jokeUc, "execute(update, { category })", "function call, not awaited")
-Rel_U(jokeUc, jokePresenter, "reply text", "function call (temporary)")
+Rel_U(jokeUc, jokePresenter, "reply text", "function call (temporary)", $tags="temporary")
 Rel(jokeUc, jokeClient, "getJoke(category)", "function call")
 Rel(jokeUc, client, "sendMessage(chatId, text)", "function call")
 Rel(jokeClient, jokeapi, "GET /joke/{category}?safe-mode", "HTTPS, JSON")

@@ -5,7 +5,7 @@ title System Context: Telegram Bot
 
 Person(user, "Telegram user", "Writes to the bot in a private chat or in a group where the bot is a member.")
 
-System(bot, "Telegram Bot", "Converts currencies, shows the current weather, tells jokes, sends dog photos and gives advice. /start: greeting by name with examples; /convert <amount> <from> <to>: amount, rate and rate date; /weather <city>: current weather in Russian; /joke [category]: a random safe joke, from any category or the given one; /dog: a random dog photo as a picture in the chat, no caption; /advice [word]: a random piece of advice, from all or from those containing the word; any other message: 'Рад буду помочь, выбери команду' with the list of /convert, /weather, /joke, /dog and /advice. All replies are in Russian; the joke and advice texts themselves are sent as is, in English.")
+System(bot, "Telegram Bot", "Converts currencies, shows the weather, tells jokes, sends dog photos and gives advice. Replies in Russian.")
 
 System_Ext(telegram, "Telegram Platform", "Telegram messenger and Bot API (api.telegram.org). Delivers updates to bots and sends their messages and photos to users; downloads a photo itself when a bot gives its URL.")
 System_Ext(frankfurter, "Frankfurter", "Free exchange-rate service (api.frankfurter.dev). No API key.")

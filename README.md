@@ -20,33 +20,6 @@ Examples: `/convert 100 USD EUR`, `/convert 12,5 eur rub`, `/weather Минск`
 
 Commands are case-insensitive and accept the bot-name suffix in groups (`/convert@MyBot 100 USD EUR`); extra spaces are ignored. Edited messages get no reply. The bot replies in Russian. Requirements: [docs/specs/](docs/specs/); user scenarios: [docs/use-cases/](docs/use-cases/).
 
-## Manual check
-
-Send these messages to the bot (in a group, `/joke@<bot name> programming` works the same way). The service-failure rows need a wrong address for that service, e.g. `JOKE_API_URL=https://wrong.invalid` in `.env.local` locally or in the service's environment on Render; restore it afterwards.
-
-| # | Scenario | Message | Expected reply |
-|---|---|---|---|
-| 1 | Greeting | `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и давать советы.` and the examples `/convert 100 USD EUR`, `/weather Минск`, `/joke programming`, `/dog`, `/advice love` |
-| 2 | Any other message | `привет` | `Рад буду помочь, выбери команду:` and the lines for `/convert`, `/weather`, `/joke`, `/dog`, `/advice` (no `/start`) |
-| 3 | Random joke | `/joke` | `😄 ` and a joke in English: one-part as a single text, two-part as setup, an empty line, delivery |
-| 4 | Joke from a category | `/joke programming` (also `/joke PROGRAMMING`) | `😄 ` and a joke from Programming |
-| 5 | Unknown category | `/joke foo` | `❌ Не нашёл шуток в категории «foo».` + `Формат: /joke или /joke <категория>` / `Например: /joke programming` |
-| 6 | No safe jokes in the category | `/joke dark` | `❌ Не нашёл шуток в категории «dark».` + format hint |
-| 7 | Extra words | `/joke programming please` | `🤔 Не понял запрос.` + format hint |
-| 8 | JokeAPI unavailable (wrong `JOKE_API_URL`) | `/joke` | `⚠️ Сервис шуток сейчас недоступен, попробуй позже.`; other commands keep working |
-| 9 | Dog photo | `/dog` (twice) | A photo in the chat, not a link, no caption; usually a different one each time |
-| 10 | Words after `/dog` | `/dog пожалуйста` | A photo, the extra word is ignored |
-| 11 | Dog CEO unavailable (wrong `DOG_API_URL`) | `/dog` | `⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.`; other commands keep working |
-| 12 | Random advice | `/advice` | `💡 ` and a piece of advice in English |
-| 13 | Advice by word | `/advice love` (several times, > 2 s apart) | `💡 ` and advice containing "love"; not always the same one |
-| 14 | No advice for the word | `/advice qwerty`, `/advice любовь` | `❌ Не нашёл советов по слову «qwerty».` + `Формат: /advice или /advice <слово на английском>` / `Например: /advice love` |
-| 15 | Extra words | `/advice love please` | `🤔 Не понял запрос.` + format hint |
-| 16 | Advice Slip unavailable (wrong `ADVICE_API_URL`) | `/advice` | `⚠️ Сервис советов сейчас недоступен, попробуй позже.`; other commands keep working |
-| 17 | Existing commands | `/convert 100 USD EUR`, `/weather Минск` | The rate and the weather, as before |
-| 18 | Health check | `curl https://<service>/health` | `200` and `{"status":"ok"}` |
-
-The reply "⚠️ Не получилось отправить фото, попробуй ещё раз." (Telegram could not send the photo) is not reproducible by hand without changing the code; it is covered by the `/dog` spec and `docs/use-cases/uc-dog.puml`.
-
 ## Setup and running
 
 1. Install dependencies:
@@ -55,7 +28,7 @@ The reply "⚠️ Не получилось отправить фото, поп�
    npm install
    ```
 
-2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/); `JOKE_API_URL`, `DOG_API_URL` and `ADVICE_API_URL` (service addresses) are already filled in. `.env` is in `.gitignore`; never commit it. `npm start` loads it. Write plain `KEY=value` lines: it is not JavaScript, so no `;` at the end (it would become part of the value).
+2. Copy the template [`.env.example`](.env.example) to `.env` in the project root and fill in the bot token, the webhook secret (1–256 chars: `A-Z a-z 0-9 _ -`) and the [WeatherAPI.com key](https://www.weatherapi.com/my/); the service addresses are already filled in. See [Configuration](#configuration) for every variable.
 
    ```bash
    cp .env.example .env
@@ -74,7 +47,7 @@ The reply "⚠️ Не получилось отправить фото, поп�
    npm start
    ```
 
-   The log should show `setWebhook: { ok: true, result: true, ... }`. If a variable is missing, the bot stops right away with `Missing environment variables: …`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
+   The log should show `setWebhook: { ok: true, result: true, ... }`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
 
 5. Send `/start` to your bot. To check that the server is up without Telegram, open `/health`: it answers `200 {"status":"ok"}`.
 
@@ -82,49 +55,56 @@ The reply "⚠️ Не получилось отправить фото, поп�
    curl http://localhost:3000/health
    ```
 
+## Configuration
+
+All settings come from environment variables. `src/config.mjs` reads them into one `config` object; nothing else reads `process.env` for them. Locally `npm start` loads `.env` and then `.env.local` (both git-ignored, template: [`.env.example`](.env.example)). Write plain `KEY=value` lines, without quotes or `;`.
+
+| Variable | What it is | Secret |
+|---|---|---|
+| `TELEGRAM_TOKEN` | Bot token from @BotFather | yes |
+| `TELEGRAM_WEBHOOK_SECRET` | Random string (1–256 chars: `A-Z a-z 0-9 _ -`); Telegram sends it in a header, requests without it get `401` | yes |
+| `WEATHER_API_KEY` | [WeatherAPI.com](https://www.weatherapi.com/my/) key for `/weather` | yes |
+| `PUBLIC_URL` | Public HTTPS address of the bot, no trailing slash; the webhook is registered at `<PUBLIC_URL>/telegram/webhook` on startup | no |
+| `JOKE_API_URL` | JokeAPI address, `https://v2.jokeapi.dev` | no |
+| `DOG_API_URL` | Dog CEO API address, `https://dog.ceo/api` | no |
+| `ADVICE_API_URL` | Advice Slip address, `https://api.adviceslip.com` | no |
+| `PORT` | HTTP port, optional; `3000` by default, set by Render in production | no |
+
+All variables except `PORT` are required: if any is missing or empty, the bot prints the names of the missing settings (never their values) and exits with code 1 before starting the server. Secrets are never committed or logged; only `.env.example` with empty secret values is in git.
+
+## Deployment
+
+Production runs on [Render.com](https://render.com) as a web service described by the Blueprint [`render.yaml`](render.yaml):
+
+- **Build and start:** `npm ci`, then `npm start` on Node.js 24 (free plan).
+- **Health check:** Render calls `GET /health` and switches traffic to a new deploy only after it answers `200`.
+- **Auto-deploy:** every push to the branch redeploys the service, except commits that change only `docs/**` or Markdown files (`buildFilter.ignoredPaths`). A commit message with `[skip render]` skips the deploy too.
+- **Environment:** the service addresses are set in `render.yaml`. The secrets and `PUBLIC_URL` are marked `sync: false`: Render asks for them when the Blueprint is created, and they live only in the service's Environment settings, never in the repository.
+- **Webhook:** on every start the bot calls `setWebhook` with `PUBLIC_URL`, so after the first deploy set `PUBLIC_URL` to the service's `https://<service>.onrender.com` address and redeploy.
+- **Check:** `curl https://<service>.onrender.com/health` answers `200 {"status":"ok"}`; then send `/start` to the bot.
+
+The free plan sleeps after 15 minutes without requests: the first message after that waits about a minute, and Telegram retries it.
+
 ## Project structure
 
 The project deliberately uses a simplified three-layer architecture. Dependencies go one way only: `index.mjs` → `presentation` → `application` → `adapters`.
 
 ```
 src/
-  index.mjs                         entry point: HTTP server and webhook registration
-  config.mjs                        `config` object: settings and secrets read from process.env (no secrets inside); validate() checks all are set at startup
-  presentation/
-    telegram-webhook.mjs            root Hono app, mounts the routers at /telegram and /health
-    health-router.mjs               GET /health: {"status":"ok"} while the process is up (no secrets, no external calls)
-    telegram-webhook-router.mjs     POST /telegram/webhook: secret check, command parsing, use case dispatch
-    start-greeting-presenter.mjs    reply texts for /start
-    convert-currency-presenter.mjs  reply texts for /convert (number formatting, format hint)
-    weather-presenter.mjs           reply texts for /weather
-    joke-command-presenter.mjs      reply texts for /joke
-    dog-presenter.mjs               failure texts for /dog
-    advice-presenter.mjs            reply texts for /advice
-    default-reply-presenter.mjs     the list of commands
-  application/
-    start-greeting-use-case.mjs     /start: sends the greeting by name
-    convert-currency-use-case.mjs   /convert: validation, rate, which reply to send
-    weather-use-case.mjs            /weather: which reply to send
-    joke-command-use-case.mjs       /joke: category check, which reply to send
-    dog-use-case.mjs                /dog: gets a photo URL, sends the photo or a failure text
-    advice-use-case.mjs             /advice: random or by word (random among found), which reply to send
-    default-reply-use-case.mjs      everything else: sends the list of commands
-  adapters/
-    telegram-api-client.mjs         Telegram Bot API: sendMessage, sendPhoto, setWebhook
-    frankfurter-api-client.mjs      Frankfurter: raw exchange rate between two currencies
-    weather-api-client.mjs          WeatherAPI: raw weather data (lang=ru)
-    joke-api-client.mjs             JokeAPI: raw safe joke object
-    dog-api-client.mjs              Dog CEO: URL of a random dog photo
-    advice-api-client.mjs           Advice Slip: raw random slip or slips found by word
+  index.mjs        entry point: HTTP server, webhook registration
+  config.mjs       settings and secrets from environment variables
+  presentation/    routers (webhook, /health) and presenters with reply texts
+  application/     use cases, one per command
+  adapters/        clients for Telegram and the external APIs
 docs/
-  specs/                            requirements (in Russian)
-  use-cases/                        user scenarios (PlantUML)
-  c4/                               C4 diagrams (PlantUML)
-.env.example                        secrets template (empty values)
-.env                                secrets (not in git), loaded by npm start
-.env.local                          PUBLIC_URL of the current tunnel (not in git), loaded after .env
-AGENTS.md                           architecture rules for contributors and AI agents
+  specs/           requirements (in Russian)
+  use-cases/       user scenarios (PlantUML)
+  c4/              C4 diagrams (PlantUML)
+.env.example       template for .env and .env.local (both git-ignored)
+AGENTS.md          architecture rules and the full list of objects
 ```
+
+Each command has a use case `application/<name>-use-case.mjs` and a presenter `presentation/<name>-presenter.mjs`, plus an adapter `adapters/<service>-api-client.mjs` if it calls an external service.
 
 Rules the code follows:
 
@@ -145,6 +125,16 @@ See [AGENTS.md](AGENTS.md) for details.
 
 ## Documentation
 
+Requirements in [`docs/specs/`](docs/specs/) (in Russian), one spec per feature:
+
+- `01-currency-exchange.md`: `/convert`, the greeting and the default reply
+- `02-weather.md`: `/weather`
+- `03-joke.md`: `/joke`
+- `04-dog.md`: `/dog`
+- `05-advice.md`: `/advice`
+
+User scenarios in [`docs/use-cases/`](docs/use-cases/) (PlantUML sequence diagrams): one `uc-<use case>.puml` per command, with the success path and the error replies (wrong input, external service unavailable): `uc-start-greeting`, `uc-convert-currency`, `uc-weather`, `uc-joke`, `uc-dog`, `uc-advice`, `uc-default-reply`. Each one has a matching component view `docs/c4/03-component-<use case>.puml`.
+
 C4 diagrams in [`docs/c4/`](docs/c4/):
 
 - `01-context.puml`: the bot, its users and external systems
@@ -155,3 +145,67 @@ C4 diagrams in [`docs/c4/`](docs/c4/):
 - `04-deployment-production.puml`: production on Render.com (`render.yaml` Blueprint)
 
 You can view them with, for example, the PlantUML extension for VS Code.
+
+## Manual check
+
+Send these messages to the bot; in a group, the bot-name suffix works the same way (`/joke@<bot name> programming`). For the "service unavailable" rows, set a wrong address for that service, e.g. `JOKE_API_URL=https://wrong.invalid` in `.env.local` locally or in the service's environment on Render, and restore it afterwards. Other commands must keep working meanwhile.
+
+### `/start`
+
+| Message | Expected reply |
+|---|---|
+| `/start` | `👋 Привет, <имя>! Я умею конвертировать валюты, показывать погоду, шутить, присылать фото собак и давать советы.` and the examples `/convert 100 USD EUR`, `/weather Минск`, `/joke programming`, `/dog`, `/advice love` |
+
+### `/convert` and `/weather`
+
+| Message | Expected reply |
+|---|---|
+| `/convert 100 USD EUR` | `💱 100 USD = … EUR` and the rate with its date |
+| `/weather Минск` | `🌤 Минск, Беларусь (…)`, the weather and the wind, in Russian |
+
+### `/joke`
+
+Format hint below: `Формат: /joke или /joke <категория>` / `Например: /joke programming`.
+
+| Message | Expected reply |
+|---|---|
+| `/joke` | `😄 ` and a joke in English: a one-part joke as one text, a two-part joke as setup, an empty line, delivery |
+| `/joke programming`, `/joke PROGRAMMING` | `😄 ` and a joke from Programming |
+| `/joke foo` (unknown category) | `❌ Не нашёл шуток в категории «foo».` + format hint |
+| `/joke dark` (no safe jokes) | `❌ Не нашёл шуток в категории «dark».` + format hint |
+| `/joke programming please` | `🤔 Не понял запрос.` + format hint |
+| `/joke` with JokeAPI unavailable | `⚠️ Сервис шуток сейчас недоступен, попробуй позже.` |
+
+### `/dog`
+
+| Message | Expected reply |
+|---|---|
+| `/dog` (twice) | A photo in the chat, not a link, no caption; usually a different one each time |
+| `/dog пожалуйста` | A photo; the extra word is ignored |
+| `/dog` with Dog CEO unavailable | `⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.` |
+
+The reply `⚠️ Не получилось отправить фото, попробуй ещё раз.` (Telegram could not send the photo) cannot be reproduced by hand without changing the code; it is described in the `/dog` spec and `docs/use-cases/uc-dog.puml`.
+
+### `/advice`
+
+Format hint below: `Формат: /advice или /advice <слово на английском>` / `Например: /advice love`.
+
+| Message | Expected reply |
+|---|---|
+| `/advice` | `💡 ` and a piece of advice in English |
+| `/advice love` (several times, more than 2 s apart) | `💡 ` and advice containing "love"; not always the same one |
+| `/advice qwerty`, `/advice любовь` | `❌ Не нашёл советов по слову «qwerty».` (or «любовь») + format hint |
+| `/advice love please` | `🤔 Не понял запрос.` + format hint |
+| `/advice` with Advice Slip unavailable | `⚠️ Сервис советов сейчас недоступен, попробуй позже.` |
+
+### Any other message
+
+| Message | Expected reply |
+|---|---|
+| `привет`, `/foo`, a sticker | `Рад буду помочь, выбери команду:` and the lines for `/convert`, `/weather`, `/joke`, `/dog`, `/advice` (no `/start`) |
+
+### Health check
+
+| Request | Expected reply |
+|---|---|
+| `curl https://<service>/health` | `200` and `{"status":"ok"}` |

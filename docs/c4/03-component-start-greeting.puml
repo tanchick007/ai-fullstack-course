@@ -1,5 +1,6 @@
 @startuml 03-component-start-greeting
 !include <C4/C4_Component>
+AddRelTag("temporary", $textColor="#d62728", $lineColor="#d62728", $lineStyle=DashedLine(), $legendText="temporary: use case → its presenter (to be inverted via output ports)")
 
 title Component view: /start (docs/use-cases/uc-start-greeting.puml)
 
@@ -21,7 +22,7 @@ Container_Boundary(backend, "Bot backend (Node.js, Hono)") {
 }
 
 Rel(router, start, "execute(update)", "function call, not awaited")
-Rel_U(start, startPresenter, "reply text", "function call (temporary)")
+Rel_U(start, startPresenter, "reply text", "function call (temporary)", $tags="temporary")
 Rel(start, client, "sendMessage(chatId, text)", "function call")
 Rel(client, telegram, "sendMessage", "HTTPS, JSON")
 
