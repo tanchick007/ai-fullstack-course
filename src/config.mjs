@@ -6,6 +6,7 @@ export const config = {
     jokeApiUrl: process.env.JOKE_API_URL,
     dogApiUrl: process.env.DOG_API_URL,
     adviceApiUrl: process.env.ADVICE_API_URL,
+    port: process.env.PORT || '3000',
 
     validate() {
         const missing = Object.entries(this)

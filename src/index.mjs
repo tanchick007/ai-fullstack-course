@@ -10,9 +10,7 @@ try {
     process.exit(1);
 }
 
-const PORT = Number(process.env.PORT) || 3000;
-
-serve({ fetch: telegramWebhook.app.fetch, port: PORT }, async(info) => {
+serve({ fetch: telegramWebhook.app.fetch, port: Number(config.port) }, async(info) => {
     console.log(`Server listening on http://localhost:${info.port}`);
 
     const WEBHOOK_URL = `${config.publicUrl}/telegram/webhook`;

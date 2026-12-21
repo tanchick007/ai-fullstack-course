@@ -47,7 +47,7 @@ Commands are case-insensitive and accept the bot-name suffix in groups (`/conver
    npm start
    ```
 
-   The log should show `setWebhook: { ok: true, result: true, ... }`. The default port is 3000; override it with the `PORT` environment variable, and change the port in the `tunnel` script in `package.json` to match.
+   The log should show `setWebhook: { ok: true, result: true, ... }`. The bot listens on `PORT` (3000 by default, see [Configuration](#configuration)); if you change it, change the port in the `tunnel` script in `package.json` too, it is fixed to 3000.
 
 5. Send `/start` to your bot. To check that the server is up without Telegram, open `/health`: it answers `200 {"status":"ok"}`.
 
@@ -68,7 +68,7 @@ All settings come from environment variables. `src/config.mjs` reads them into o
 | `JOKE_API_URL` | JokeAPI address, `https://v2.jokeapi.dev` | no |
 | `DOG_API_URL` | Dog CEO API address, `https://dog.ceo/api` | no |
 | `ADVICE_API_URL` | Advice Slip address, `https://api.adviceslip.com` | no |
-| `PORT` | HTTP port, optional; `3000` by default, set by Render in production | no |
+| `PORT` | HTTP port, optional: `3000` if not set. Render sets it itself in production; locally the `tunnel` script in `package.json` expects 3000 | no |
 
 All variables except `PORT` are required: if any is missing or empty, the bot prints the names of the missing settings (never their values) and exits with code 1 before starting the server. Secrets are never committed or logged; only `.env.example` with empty secret values is in git.
 
